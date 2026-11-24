@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from pathlib import Path
 import re
+import shutil
 import uuid
 
 import aiofiles
@@ -40,6 +41,9 @@ def to_video_read(video: Video) -> VideoRead:
         fps=video.fps,
         width=video.width,
         height=video.height,
+        codec=video.codec,
+        frame_count=video.frame_count,
+        thumbnail_url=f"/api/v1/videos/{video.id}/thumbnail" if video.thumbnail_path else None,
         status=video.status,
         created_at=video.created_at,
         updated_at=video.updated_at,
@@ -167,13 +171,19 @@ async def update_video_metadata(
 
 
 async def delete_video(db: AsyncSession, settings: Settings, video: Video) -> None:
-    """Delete video metadata record and remove its stored file if present."""
+    """Delete video metadata record and remove its stored media, thumbnail, and frames."""
     file_path = (settings.storage_path / video.storage_path).resolve()
+    thumb_path = (settings.thumbnails_dir / f"{video.id}.jpg").resolve()
+    frames_dir = (settings.frames_dir / video.id).resolve()
     storage_root = settings.storage_path.resolve()
     await db.delete(video)
     await db.commit()
     if storage_root in file_path.parents and file_path.is_file():
         file_path.unlink(missing_ok=True)
+    if storage_root in thumb_path.parents and thumb_path.is_file():
+        thumb_path.unlink(missing_ok=True)
+    if storage_root in frames_dir.parents and frames_dir.is_dir():
+        shutil.rmtree(frames_dir, ignore_errors=True)
 
 
 def parse_byte_range(range_header: str | None, file_size: int) -> tuple[int, int, bool]:

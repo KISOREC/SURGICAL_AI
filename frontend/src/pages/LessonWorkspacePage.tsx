@@ -1,27 +1,34 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   BookOpen,
   Clock,
-  Layers,
+  Cpu,
   MessageSquare,
   Sparkles,
   Volume2,
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import {
+  fetchEvents,
+  fetchFrames,
   fetchVideo,
   formatDuration,
   formatFileSize,
+  processVideo,
   updateVideoMetadata,
 } from '../lib/api'
 import { useLessonStore } from '../stores/useLessonStore'
+import { SurgicalTimeline } from '../timeline/SurgicalTimeline'
 import { SurgicalVideoPlayer } from '../video-player/SurgicalVideoPlayer'
 
 export function LessonWorkspacePage() {
   const { videoId } = useParams<{ videoId: string }>()
   const queryClient = useQueryClient()
-  const { currentTime } = useLessonStore()
+  const { currentTime, duration } = useLessonStore()
+  const [intervalSeconds, setIntervalSeconds] = useState(2)
+  const [processError, setProcessError] = useState<string | null>(null)
 
   const {
     data: video,
@@ -33,12 +40,43 @@ export function LessonWorkspacePage() {
     enabled: Boolean(videoId),
   })
 
+  const { data: framesData } = useQuery({
+    queryKey: ['frames', videoId],
+    queryFn: () => fetchFrames(videoId!),
+    enabled: Boolean(videoId),
+  })
+
+  const { data: eventsData } = useQuery({
+    queryKey: ['events', videoId],
+    queryFn: () => fetchEvents(videoId!),
+    enabled: Boolean(videoId),
+  })
+
   const metadataMutation = useMutation({
     mutationFn: (meta: { duration_seconds: number; width: number; height: number }) =>
       updateVideoMetadata(videoId!, meta),
     onSuccess: (updated) => {
       queryClient.setQueryData(['video', videoId], updated)
       void queryClient.invalidateQueries({ queryKey: ['videos'] })
+    },
+  })
+
+  const processMutation = useMutation({
+    mutationFn: () =>
+      processVideo(videoId!, {
+        interval_seconds: intervalSeconds,
+        max_frames: 60,
+      }),
+    onSuccess: () => {
+      setProcessError(null)
+      void queryClient.invalidateQueries({ queryKey: ['video', videoId] })
+      void queryClient.invalidateQueries({ queryKey: ['videos'] })
+      void queryClient.invalidateQueries({ queryKey: ['frames', videoId] })
+      void queryClient.invalidateQueries({ queryKey: ['events', videoId] })
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'FFmpeg video processing failed.'
+      setProcessError(msg)
     },
   })
 
@@ -81,14 +119,52 @@ export function LessonWorkspacePage() {
             {video.procedure_type.replace(/_/g, ' ')} • {video.original_filename} •{' '}
             {formatFileSize(video.file_size_bytes)}
             {video.width && video.height ? ` • ${video.width}×${video.height}` : ''}
+            {video.fps ? ` • ${video.fps} FPS` : ''}
+            {video.codec ? ` • ${video.codec}` : ''}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300">
-          <Clock className="h-3.5 w-3.5 text-cyan-400" />
-          Timestamp: <span className="font-mono">{formatDuration(currentTime)}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-300">
+            <span>Sample every</span>
+            <select
+              value={intervalSeconds}
+              onChange={(e) => setIntervalSeconds(Number(e.target.value))}
+              className="rounded bg-slate-950 px-1.5 py-0.5 text-xs text-white focus:outline-none"
+            >
+              <option value={1}>1s</option>
+              <option value={2}>2s</option>
+              <option value={5}>5s</option>
+              <option value={10}>10s</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => processMutation.mutate()}
+            disabled={processMutation.isPending}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          >
+            <Cpu className="h-3.5 w-3.5" />
+            {processMutation.isPending
+              ? 'Processing FFmpeg...'
+              : video.status === 'processed'
+                ? 'Re-extract Frames'
+                : 'Process Video (FFmpeg)'}
+          </button>
+
+          <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300">
+            <Clock className="h-3.5 w-3.5 text-cyan-400" />
+            <span className="font-mono">{formatDuration(currentTime)}</span>
+          </div>
         </div>
       </div>
+
+      {processError && (
+        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs text-rose-300">
+          {processError}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
@@ -97,23 +173,12 @@ export function LessonWorkspacePage() {
             onMetadataDetected={(meta) => metadataMutation.mutate(meta)}
           />
 
-          <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Layers className="h-4 w-4 text-cyan-400" />
-                Surgical Phase &amp; Event Timeline
-              </h2>
-              <span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400">
-                Milestones 2–3 Pending
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-slate-400">
-              Frame extraction, timestamped event storage, and validated surgical phase
-              predictions will appear here once FFmpeg processing (Milestone 2) and a
-              verified phase model adapter (Milestone 3) are enabled. No synthetic
-              predictions are generated.
-            </p>
-          </div>
+          <SurgicalTimeline
+            videoId={video.id}
+            durationSeconds={duration || video.duration_seconds || 0}
+            frames={framesData?.items ?? []}
+            events={eventsData?.items ?? []}
+          />
         </div>
 
         <aside className="space-y-4">
@@ -123,9 +188,9 @@ export function LessonWorkspacePage() {
               AI Surgical Instructor
             </h2>
             <p className="mt-2 text-xs text-slate-400">
-              Evidence-grounded pre-lesson introductions, phase explanations, and cited
-              medical reasoning will appear here in Milestone 4 after knowledge-base
-              ingestion is configured.
+              Surgical phase inference (Milestone 3) and evidence-grounded instructor
+              explanations (Milestone 4) will connect to this timeline without altering the
+              underlying event schema.
             </p>
           </div>
 

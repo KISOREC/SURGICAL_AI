@@ -37,6 +37,7 @@ export function SurgicalVideoPlayer({
     duration,
     isPlaying,
     playbackRate,
+    seekRequest,
     setCurrentTime,
     setDuration,
     setIsPlaying,
@@ -55,6 +56,16 @@ export function SurgicalVideoPlayer({
       videoRef.current.playbackRate = playbackRate
     }
   }, [playbackRate])
+
+  useEffect(() => {
+    const el = videoRef.current
+    if (!el || !seekRequest) return
+    const maxDur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : duration
+    const clamped =
+      maxDur > 0 ? Math.min(seekRequest.timestamp, maxDur) : seekRequest.timestamp
+    el.currentTime = Math.max(0, clamped)
+    setCurrentTime(Math.max(0, clamped))
+  }, [seekRequest, duration, setCurrentTime])
 
   const togglePlay = () => {
     const el = videoRef.current

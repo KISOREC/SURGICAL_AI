@@ -23,6 +23,9 @@ class VideoRead(BaseModel):
     fps: Optional[float] = None
     width: Optional[int] = None
     height: Optional[int] = None
+    codec: Optional[str] = None
+    frame_count: int = 0
+    thumbnail_url: Optional[str] = None
     status: str
     created_at: datetime
     updated_at: datetime

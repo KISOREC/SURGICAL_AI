@@ -6,9 +6,8 @@
    - **Impact:** Large pip caches, Docker images, or HuggingFace caches in `%USERPROFILE%` on `C:\` could exhaust disk space.
    - **Workaround:** Create `.venv` on `E:\Surgical-AI\backend\.venv`, pass `--no-cache-dir` to `pip`, and configure `HF_HOME` / `TORCH_HOME` on `E:\` in future milestones.
 
-2. **FFmpeg Not Installed on `PATH`**
-   - **Impact:** Duration/FPS/resolution probing, thumbnail generation, and frame extraction (Milestone 2) cannot run until FFmpeg is installed.
-   - **Workaround:** Milestone 1 uploads and plays MP4/MOV directly via HTML5 `<video>`, where the browser reads container duration. Install FFmpeg prior to Milestone 2.
+2. **FFmpeg Portable Placement (`E:\tools\ffmpeg\`)**
+   - **Status:** Resolved for application use. FFmpeg `9.1-essentials_build` is installed at `E:\tools\ffmpeg\` and auto-detected by `backend/app/video_processing/ffmpeg_service.py` (or configurable via `FFMPEG_PATH` / `FFPROBE_PATH`), though `ffmpeg` is not on the global Windows system `PATH`.
 
 3. **Docker / PostgreSQL Not Installed**
    - **Impact:** `pgvector` semantic retrieval (Milestone 4) requires PostgreSQL with the `vector` extension.

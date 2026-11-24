@@ -1,9 +1,13 @@
 import axios from 'axios'
 import type {
+  ExtractedFrameListResponse,
   HealthStatus,
+  SurgicalEvent,
+  SurgicalEventListResponse,
   VideoLesson,
   VideoListResponse,
   VideoMetadataUpdate,
+  VideoProcessResponse,
 } from '../types/video'
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? ''
@@ -81,6 +85,51 @@ export async function updateVideoMetadata(
 
 export async function deleteVideo(videoId: string): Promise<void> {
   await apiClient.delete(`/api/v1/videos/${videoId}`)
+}
+
+export async function processVideo(
+  videoId: string,
+  params?: { interval_seconds?: number; max_frames?: number },
+): Promise<VideoProcessResponse> {
+  const { data } = await apiClient.post<VideoProcessResponse>(
+    `/api/v1/videos/${videoId}/process`,
+    params ?? {},
+    { timeout: 120000 },
+  )
+  return data
+}
+
+export async function fetchFrames(
+  videoId: string,
+): Promise<ExtractedFrameListResponse> {
+  const { data } = await apiClient.get<ExtractedFrameListResponse>(
+    `/api/v1/videos/${videoId}/frames`,
+  )
+  return data
+}
+
+export async function fetchEvents(
+  videoId: string,
+): Promise<SurgicalEventListResponse> {
+  const { data } = await apiClient.get<SurgicalEventListResponse>(
+    `/api/v1/videos/${videoId}/events`,
+  )
+  return data
+}
+
+export async function createEvent(
+  videoId: string,
+  payload: { timestamp: number; title?: string; note: string; event_type?: string },
+): Promise<SurgicalEvent> {
+  const { data } = await apiClient.post<SurgicalEvent>(
+    `/api/v1/videos/${videoId}/events`,
+    payload,
+  )
+  return data
+}
+
+export async function deleteEvent(videoId: string, eventId: string): Promise<void> {
+  await apiClient.delete(`/api/v1/videos/${videoId}/events/${eventId}`)
 }
 
 export function formatDuration(seconds: number | null | undefined): string {

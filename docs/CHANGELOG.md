@@ -4,6 +4,42 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-milestone2] — Milestone 2: Video Intelligence Foundation
+
+Date: 2026-11-25
+Version: 0.1.0
+Feature: Milestone 2 Video Intelligence Foundation (FFmpeg probing, thumbnail generation, timestamped frame extraction, structured event timeline)
+Files created:
+- `backend/app/models/event.py`
+- `backend/app/schemas/event.py`
+- `backend/app/video_processing/ffmpeg_service.py`
+- `backend/app/services/processing_service.py`
+- `backend/app/api/v1/events.py`
+- `frontend/src/timeline/SurgicalTimeline.tsx`
+Files modified:
+- `.env.example`, `backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/database/session.py`, `backend/app/models/video.py`, `backend/app/schemas/video.py`, `backend/app/services/video_service.py`, `backend/app/api/v1/health.py`, `backend/app/api/v1/videos.py`, `backend/app/api/v1/router.py`, `backend/tests/test_api.py`
+- `frontend/src/types/video.ts`, `frontend/src/lib/api.ts`, `frontend/src/stores/useLessonStore.ts`, `frontend/src/video-player/SurgicalVideoPlayer.tsx`, `frontend/src/pages/LibraryPage.tsx`, `frontend/src/pages/LessonWorkspacePage.tsx`
+- `docs/DEPENDENCIES.md`, `docs/KNOWN_ISSUES.md`, `docs/INSTALLATION.md`, `docs/TASKS.md`, `docs/CHANGELOG.md`, `docs/AI_HANDOFF.md`
+Changes made:
+- Installed portable FFmpeg/FFprobe `9.1-essentials_build` to `E:\tools\ffmpeg\` and Milestone 2 CV packages (`ffmpeg-python`, `opencv-python`, `numpy`, `pillow`).
+- Added FFprobe metadata extraction (`duration_seconds`, `fps`, `width`, `height`, `codec`), JPEG thumbnail generation, and single-pass `showinfo` `pts_time` timestamped frame extraction.
+- Added `ExtractedFrame` and `SurgicalEvent` tables (with SQLite incremental column migration for `videos`) and endpoints for processing, thumbnail serving, frame listing/images, and timeline event CRUD.
+- Added interactive `SurgicalTimeline` UI with clickable frame ticks, event markers, frame thumbnail strip, player seek synchronization, and timestamped study notes.
+Dependencies added or removed:
+- Added `ffmpeg-python==0.2.0`, `future==1.0.0`, `opencv-python==5.1.0.95`, `numpy==2.5.5`, `pillow==13.0.0`.
+Reason for modification: Implement Milestone 2 deliverable (video processing and timestamped event timeline).
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v`
+- `npm --prefix E:\Surgical-AI\frontend run build`
+Test results:
+- `pytest`: 4 passed in 3.69s (including synthetic H.264 MP4 generation via FFmpeg, metadata probing, thumbnail JPEG validation, monotonically ordered frame extraction, user note persistence across reprocessing, and cascade deletion).
+- `npm run build`: `tsc -b && vite build` succeeded in 5.35s (`dist/assets/index-jUU-2esS.js`, `325.63 kB`).
+Known issues:
+- `ffmpeg` is placed at `E:\tools\ffmpeg\` (auto-detected by backend) rather than global system `PATH`.
+- Docker / PostgreSQL + pgvector not yet installed for Milestone 4.
+
+---
+
 ## [0.1.0-milestone1] — Milestone 1: Foundation
 
 Date: 2026-11-24

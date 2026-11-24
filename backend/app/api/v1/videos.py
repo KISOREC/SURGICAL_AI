@@ -2,14 +2,15 @@
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, Header, Response, UploadFile, status
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Body, Depends, File, Form, Header, HTTPException, Response, UploadFile, status
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.database.session import get_db
+from app.schemas.event import ExtractedFrameListResponse, VideoProcessRequest, VideoProcessResponse
 from app.schemas.video import VideoListResponse, VideoMetadataUpdate, VideoRead
-from app.services import video_service
+from app.services import processing_service, video_service
 
 router = APIRouter(prefix="/videos", tags=["videos"])
 
@@ -111,3 +112,71 @@ async def delete_video(
     video = await video_service.get_video_or_404(db, video_id)
     await video_service.delete_video(db, settings, video)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{video_id}/process", response_model=VideoProcessResponse)
+async def process_video(
+    video_id: str,
+    payload: Optional[VideoProcessRequest] = Body(default=None),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> VideoProcessResponse:
+    """Run FFmpeg metadata probing, thumbnail generation, and timestamped frame extraction."""
+    video = await video_service.get_video_or_404(db, video_id)
+    req = payload or VideoProcessRequest()
+    return await processing_service.process_video(
+        db=db,
+        settings=settings,
+        video=video,
+        interval_seconds=req.interval_seconds,
+        max_frames=req.max_frames,
+    )
+
+
+@router.get("/{video_id}/thumbnail")
+async def get_video_thumbnail(
+    video_id: str,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    """Serve the generated JPEG thumbnail for a video lesson."""
+    video = await video_service.get_video_or_404(db, video_id)
+    if not video.thumbnail_path:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Thumbnail has not been generated for this video yet.",
+        )
+    candidate = (settings.storage_path / video.thumbnail_path).resolve()
+    if settings.storage_path.resolve() not in candidate.parents or not candidate.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Thumbnail file is missing from local storage.",
+        )
+    return FileResponse(candidate, media_type="image/jpeg")
+
+
+@router.get("/{video_id}/frames", response_model=ExtractedFrameListResponse)
+async def list_video_frames(
+    video_id: str, db: AsyncSession = Depends(get_db)
+) -> ExtractedFrameListResponse:
+    """List extracted timestamped frames for a video."""
+    await video_service.get_video_or_404(db, video_id)
+    frames = await processing_service.list_frames(db, video_id)
+    return ExtractedFrameListResponse(
+        items=[processing_service.to_frame_read(f) for f in frames],
+        total=len(frames),
+    )
+
+
+@router.get("/{video_id}/frames/{frame_id}/image")
+async def get_frame_image(
+    video_id: str,
+    frame_id: str,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    """Serve an extracted JPEG frame image."""
+    frame_file = await processing_service.get_frame_file_or_404(
+        db, settings, video_id, frame_id
+    )
+    return FileResponse(frame_file, media_type="image/jpeg")

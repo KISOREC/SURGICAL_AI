@@ -7,6 +7,7 @@ import {
   fetchVideos,
   formatDuration,
   formatFileSize,
+  resolveMediaUrl,
 } from '../lib/api'
 
 export function LibraryPage() {
@@ -73,30 +74,56 @@ export function LibraryPage() {
             {data.items.map((video) => (
               <div
                 key={video.id}
-                className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900 p-4 transition hover:border-slate-700"
+                className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-800 bg-slate-900 transition hover:border-slate-700"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="rounded bg-cyan-500/10 px-2 py-0.5 text-[11px] font-medium text-cyan-300">
-                      {video.procedure_type.replace(/_/g, ' ')}
+                  <div className="relative aspect-video bg-slate-950">
+                    {video.thumbnail_url ? (
+                      <img
+                        src={resolveMediaUrl(video.thumbnail_url)}
+                        alt={video.title}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-slate-600">
+                        <Film className="h-8 w-8" />
+                      </div>
+                    )}
+                    <span
+                      className={`absolute top-2 right-2 rounded px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                        video.status === 'processed'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-slate-800/90 text-slate-300'
+                      }`}
+                    >
+                      {video.status}
                     </span>
-                    <span className="font-mono text-xs text-slate-400">
+                    <span className="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[11px] text-white">
                       {formatDuration(video.duration_seconds)}
                     </span>
                   </div>
-                  <h3 className="mt-2.5 line-clamp-2 text-base font-semibold text-white">
-                    {video.title}
-                  </h3>
-                  {video.description && (
-                    <p className="mt-1 line-clamp-2 text-xs text-slate-400">
-                      {video.description}
-                    </p>
-                  )}
+
+                  <div className="p-4 pb-2">
+                    <span className="rounded bg-cyan-500/10 px-2 py-0.5 text-[11px] font-medium text-cyan-300">
+                      {video.procedure_type.replace(/_/g, ' ')}
+                    </span>
+                    <h3 className="mt-2 line-clamp-2 text-base font-semibold text-white">
+                      {video.title}
+                    </h3>
+                    {video.description && (
+                      <p className="mt-1 line-clamp-2 text-xs text-slate-400">
+                        {video.description}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                <div className="mt-4 space-y-3 border-t border-slate-800 pt-3">
+                <div className="mt-2 space-y-3 border-t border-slate-800 p-4 pt-3">
                   <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>{formatFileSize(video.file_size_bytes)}</span>
+                    <span>
+                      {formatFileSize(video.file_size_bytes)}
+                      {video.frame_count > 0 ? ` • ${video.frame_count} frames` : ''}
+                    </span>
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="h-3.5 w-3.5" />
                       {new Date(video.created_at).toLocaleDateString()}

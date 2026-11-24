@@ -32,6 +32,14 @@ Verified `pip freeze` versions:
 - `aiofiles==24.1.0` — Async chunked disk streaming
 - `httpx==0.28.1` — Async HTTP client and FastAPI test client
 - `pytest==8.4.2` / `pytest-asyncio==0.26.0` — Automated async API test suite
+- `ffmpeg-python==0.2.0` (`future==1.0.0`) — FFmpeg wrapper support
+- `opencv-python==5.1.0.95` — Computer vision frame/video support
+- `numpy==2.5.5` — Array math for CV/vision pipelines
+- `pillow==13.0.0` — Image dimension inspection and processing
+
+## External Tools (`E:\tools\ffmpeg`)
+
+- `ffmpeg` / `ffprobe` `9.1-essentials_build-www.gyan.dev` installed to `E:\tools\ffmpeg\` (auto-detected by `backend/app/video_processing/ffmpeg_service.py`)
 
 ## Frontend Node Packages (`E:\Surgical-AI\frontend`)
 
@@ -54,7 +62,6 @@ Verified `npm list --depth=0` versions:
 
 ## Deferred Dependencies (Upcoming Milestones)
 
-- **Milestone 2:** FFmpeg binary (`ffmpeg` on PATH), `opencv-python`, `numpy`, `pillow`, `ffmpeg-python`
 - **Milestone 3:** CPU-compatible PyTorch + phase recognition baseline dependencies
 - **Milestone 4:** `faster-whisper`, offline TTS (`pyttsx3` or SAPI), lightweight BGE embeddings
 - **Milestone 5+:** `three`, `@react-three/fiber`, `@react-three/drei`, `recharts`

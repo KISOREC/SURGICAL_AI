@@ -42,12 +42,24 @@ AsyncSessionLocal = async_sessionmaker(
 async def init_db() -> None:
     """Create database tables if they do not exist."""
     # Import models so metadata is registered before create_all.
-    from app.models import video  # noqa: F401
+    from sqlalchemy import text
+    from app.models import event, video  # noqa: F401
 
     settings = get_settings()
     settings.ensure_storage_dirs()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        if settings.database_url.startswith("sqlite"):
+            cols_result = await conn.execute(text("PRAGMA table_info(videos)"))
+            existing_cols = {row[1] for row in cols_result.fetchall()}
+            migrations = {
+                "codec": "ALTER TABLE videos ADD COLUMN codec VARCHAR(64)",
+                "thumbnail_path": "ALTER TABLE videos ADD COLUMN thumbnail_path VARCHAR(512)",
+                "frame_count": "ALTER TABLE videos ADD COLUMN frame_count INTEGER NOT NULL DEFAULT 0",
+            }
+            for col_name, ddl in migrations.items():
+                if col_name not in existing_cols:
+                    await conn.execute(text(ddl))
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:

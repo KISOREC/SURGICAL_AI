@@ -1,11 +1,12 @@
-"""Automated tests for Surgical AI Milestone 1 API endpoints."""
+"""Automated tests for Surgical AI Milestone 1 & Milestone 2 API endpoints."""
 
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 
-import pytest
 import pytest_asyncio
+import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -16,6 +17,7 @@ if str(BACKEND_DIR) not in sys.path:
 from app.core.config import Settings, get_settings  # noqa: E402
 from app.database.session import Base, get_db  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.video_processing.ffmpeg_service import resolve_ffmpeg_bin  # noqa: E402
 
 
 @pytest_asyncio.fixture
@@ -51,28 +53,29 @@ async def test_client():
 
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://testserver") as client:
-            yield client
+            yield client, test_settings, tmp_path
 
         await engine.dispose()
 
 
 @pytest.mark.asyncio
-async def test_health_endpoint(test_client: AsyncClient) -> None:
-    response = await test_client.get("/api/v1/health")
+async def test_health_endpoint(test_client) -> None:
+    client, _settings, _tmp = test_client
+    response = await client.get("/api/v1/health")
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ok"
     assert data["database_status"] == "connected"
     assert data["storage_writable"] is True
+    assert data["ffmpeg_available"] is True
     assert "educational" in data["educational_disclaimer"].lower()
 
 
 @pytest.mark.asyncio
-async def test_video_upload_list_stream_metadata_and_delete(
-    test_client: AsyncClient,
-) -> None:
+async def test_video_upload_list_stream_metadata_and_delete(test_client) -> None:
+    client, _settings, _tmp = test_client
     sample_bytes = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + (b"A" * 1024)
-    upload_res = await test_client.post(
+    upload_res = await client.post(
         "/api/v1/videos/upload",
         data={
             "title": "Laparoscopic Cholecystectomy Demo",
@@ -87,11 +90,11 @@ async def test_video_upload_list_stream_metadata_and_delete(
     assert uploaded["title"] == "Laparoscopic Cholecystectomy Demo"
     assert uploaded["file_size_bytes"] == len(sample_bytes)
 
-    list_res = await test_client.get("/api/v1/videos")
+    list_res = await client.get("/api/v1/videos")
     assert list_res.status_code == 200
     assert list_res.json()["total"] == 1
 
-    patch_res = await test_client.patch(
+    patch_res = await client.patch(
         f"/api/v1/videos/{video_id}/metadata",
         json={"duration_seconds": 42.5, "width": 1280, "height": 720},
     )
@@ -99,11 +102,11 @@ async def test_video_upload_list_stream_metadata_and_delete(
     assert patch_res.json()["duration_seconds"] == 42.5
     assert patch_res.json()["width"] == 1280
 
-    full_stream = await test_client.get(f"/api/v1/videos/{video_id}/stream")
+    full_stream = await client.get(f"/api/v1/videos/{video_id}/stream")
     assert full_stream.status_code == 200
     assert full_stream.content == sample_bytes
 
-    partial_stream = await test_client.get(
+    partial_stream = await client.get(
         f"/api/v1/videos/{video_id}/stream",
         headers={"Range": "bytes=0-15"},
     )
@@ -111,25 +114,125 @@ async def test_video_upload_list_stream_metadata_and_delete(
     assert partial_stream.headers["content-range"] == f"bytes 0-15/{len(sample_bytes)}"
     assert partial_stream.content == sample_bytes[:16]
 
-    delete_res = await test_client.delete(f"/api/v1/videos/{video_id}")
+    delete_res = await client.delete(f"/api/v1/videos/{video_id}")
     assert delete_res.status_code == 204
 
-    missing_res = await test_client.get(f"/api/v1/videos/{video_id}")
+    missing_res = await client.get(f"/api/v1/videos/{video_id}")
     assert missing_res.status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_rejects_unsupported_extension_and_empty_file(
-    test_client: AsyncClient,
-) -> None:
-    bad_ext = await test_client.post(
+async def test_rejects_unsupported_extension_and_empty_file(test_client) -> None:
+    client, _settings, _tmp = test_client
+    bad_ext = await client.post(
         "/api/v1/videos/upload",
         files={"file": ("notes.txt", b"hello", "text/plain")},
     )
     assert bad_ext.status_code == 400
 
-    empty_mp4 = await test_client.post(
+    empty_mp4 = await client.post(
         "/api/v1/videos/upload",
         files={"file": ("empty.mp4", b"", "video/mp4")},
     )
     assert empty_mp4.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_ffmpeg_video_processing_frames_thumbnail_and_events(test_client) -> None:
+    client, settings, tmp_path = test_client
+    ffmpeg_bin = resolve_ffmpeg_bin(settings)
+    assert ffmpeg_bin is not None
+
+    sample_mp4 = tmp_path / "synthetic_laparoscopy_test.mp4"
+    gen = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=duration=3:size=320x240:rate=10",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            str(sample_mp4),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert gen.returncode == 0, gen.stderr
+
+    upload_res = await client.post(
+        "/api/v1/videos/upload",
+        data={
+            "title": "Synthetic FFmpeg Test Clip",
+            "procedure_type": "laparoscopic_simulation",
+        },
+        files={"file": ("synthetic.mp4", sample_mp4.read_bytes(), "video/mp4")},
+    )
+    assert upload_res.status_code == 201
+    video_id = upload_res.json()["id"]
+
+    process_res = await client.post(
+        f"/api/v1/videos/{video_id}/process",
+        json={"interval_seconds": 1.0, "max_frames": 10},
+    )
+    assert process_res.status_code == 200, process_res.text
+    processed = process_res.json()
+    assert processed["status"] == "processed"
+    assert processed["width"] == 320
+    assert processed["height"] == 240
+    assert processed["fps"] == pytest.approx(10.0, abs=0.2)
+    assert processed["duration_seconds"] == pytest.approx(3.0, abs=0.3)
+    assert processed["codec"] == "h264"
+    assert processed["extracted_frames_count"] >= 2
+
+    thumb_res = await client.get(f"/api/v1/videos/{video_id}/thumbnail")
+    assert thumb_res.status_code == 200
+    assert thumb_res.headers["content-type"].startswith("image/jpeg")
+    assert len(thumb_res.content) > 500
+
+    frames_res = await client.get(f"/api/v1/videos/{video_id}/frames")
+    assert frames_res.status_code == 200
+    frames = frames_res.json()["items"]
+    assert len(frames) == processed["extracted_frames_count"]
+    timestamps = [f["timestamp_seconds"] for f in frames]
+    assert timestamps == sorted(timestamps)
+
+    frame_img_res = await client.get(frames[0]["image_url"])
+    assert frame_img_res.status_code == 200
+    assert frame_img_res.headers["content-type"].startswith("image/jpeg")
+
+    # Add a study note and ensure re-processing preserves user notes
+    note_res = await client.post(
+        f"/api/v1/videos/{video_id}/events",
+        json={
+            "timestamp": 1.5,
+            "title": "Instrument Entry Check",
+            "note": "Review trocar orientation at 1.5s",
+        },
+    )
+    assert note_res.status_code == 201
+    note_id = note_res.json()["id"]
+
+    reprocess_res = await client.post(
+        f"/api/v1/videos/{video_id}/process",
+        json={"interval_seconds": 1.5, "max_frames": 10},
+    )
+    assert reprocess_res.status_code == 200
+
+    events_res = await client.get(f"/api/v1/videos/{video_id}/events")
+    assert events_res.status_code == 200
+    events = events_res.json()["items"]
+    assert any(ev["id"] == note_id and ev["verification_status"] == "user_note" for ev in events)
+    assert any(ev["event_type"] == "video_ingestion" for ev in events)
+
+    del_note = await client.delete(f"/api/v1/videos/{video_id}/events/{note_id}")
+    assert del_note.status_code == 204
+
+    del_video = await client.delete(f"/api/v1/videos/{video_id}")
+    assert del_video.status_code == 204
+    assert not (settings.thumbnails_dir / f"{video_id}.jpg").exists()
+    assert not (settings.frames_dir / video_id).exists()

@@ -62,6 +62,6 @@ Then update `DATABASE_URL` in `.env` to:
 DATABASE_URL=postgresql+asyncpg://surgical_ai:surgical_ai_dev@localhost:5432/surgical_ai
 ```
 
-## 4. FFmpeg (Required for Milestone 2+)
+## 4. FFmpeg (Installed for Milestone 2+)
 
-FFmpeg is not currently on `PATH`. Before starting Milestone 2 frame extraction, install FFmpeg (e.g., via `winget install Gyan.FFmpeg` or portable archive on `E:\`) and verify `ffmpeg -version`.
+FFmpeg `9.1-essentials_build` is installed at `E:\tools\ffmpeg\` (`ffmpeg.exe`, `ffprobe.exe`) to preserve space on `C:\`. The backend auto-detects `E:\tools\ffmpeg\`, `PATH`, or explicit `FFMPEG_PATH` / `FFPROBE_PATH` in `.env`.

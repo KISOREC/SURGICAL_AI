@@ -1,7 +1,5 @@
 """Health check endpoint reporting service, database, and runtime status."""
 
-import shutil
-
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.database.session import get_db
 from app.schemas.health import HealthResponse
+from app.video_processing.ffmpeg_service import resolve_ffmpeg_bin
 
 router = APIRouter(tags=["health"])
 
@@ -35,7 +34,7 @@ async def health_check(
     except OSError:
         storage_writable = False
 
-    ffmpeg_available = shutil.which("ffmpeg") is not None
+    ffmpeg_available = resolve_ffmpeg_bin(settings) is not None
     overall_status = "ok" if db_status == "connected" and storage_writable else "degraded"
 
     return HealthResponse(

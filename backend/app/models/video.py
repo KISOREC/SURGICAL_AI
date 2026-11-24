@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import uuid
 
 from sqlalchemy import BigInteger, DateTime, Float, Integer, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.session import Base
 
@@ -39,6 +39,9 @@ class Video(Base):
     fps: Mapped[float | None] = mapped_column(Float, nullable=True)
     width: Mapped[int | None] = mapped_column(Integer, nullable=True)
     height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    codec: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    thumbnail_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    frame_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="uploaded")
     created_at: Mapped[datetime] = mapped_column(
@@ -46,4 +49,17 @@ class Video(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
+    )
+
+    frames = relationship(
+        "ExtractedFrame",
+        back_populates="video",
+        cascade="all, delete-orphan",
+        order_by="ExtractedFrame.timestamp_seconds",
+    )
+    events = relationship(
+        "SurgicalEvent",
+        back_populates="video",
+        cascade="all, delete-orphan",
+        order_by="SurgicalEvent.timestamp",
     )

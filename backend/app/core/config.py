@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     storage_root: str = str(PROJECT_ROOT / "storage")
     max_upload_size_mb: int = 1024
     allowed_video_extensions: tuple[str, ...] = (".mp4", ".mov")
+    ffmpeg_path: str | None = None
+    ffprobe_path: str | None = None
 
     @property
     def storage_path(self) -> Path:
