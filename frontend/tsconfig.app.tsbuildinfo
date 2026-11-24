@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/layout.tsx","./src/components/videouploadcard.tsx","./src/lib/api.ts","./src/pages/lessonworkspacepage.tsx","./src/pages/librarypage.tsx","./src/stores/uselessonstore.ts","./src/types/video.ts","./src/video-player/surgicalvideoplayer.tsx"],"version":"5.9.3"}

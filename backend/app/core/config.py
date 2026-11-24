@@ -1,0 +1,81 @@
+"""Application configuration for Surgical AI backend."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import List
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    """Runtime settings loaded from environment variables or root .env file."""
+
+    model_config = SettingsConfigDict(
+        env_file=str(PROJECT_ROOT / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "Surgical AI"
+    app_version: str = "0.1.0"
+    environment: str = "development"
+    debug: bool = True
+
+    backend_host: str = "127.0.0.1"
+    backend_port: int = 8000
+    cors_origins: List[str] = Field(
+        default_factory=lambda: [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ]
+    )
+
+    database_url: str = f"sqlite+aiosqlite:///{(PROJECT_ROOT / 'storage' / 'surgical_ai.db').as_posix()}"
+    storage_root: str = str(PROJECT_ROOT / "storage")
+    max_upload_size_mb: int = 1024
+    allowed_video_extensions: tuple[str, ...] = (".mp4", ".mov")
+
+    @property
+    def storage_path(self) -> Path:
+        path = Path(self.storage_root)
+        if not path.is_absolute():
+            path = (PROJECT_ROOT / path).resolve()
+        return path
+
+    @property
+    def videos_dir(self) -> Path:
+        return self.storage_path / "videos"
+
+    @property
+    def thumbnails_dir(self) -> Path:
+        return self.storage_path / "thumbnails"
+
+    @property
+    def frames_dir(self) -> Path:
+        return self.storage_path / "frames"
+
+    @property
+    def narration_dir(self) -> Path:
+        return self.storage_path / "narration"
+
+    @property
+    def max_upload_size_bytes(self) -> int:
+        return self.max_upload_size_mb * 1024 * 1024
+
+    def ensure_storage_dirs(self) -> None:
+        for directory in (
+            self.storage_path,
+            self.videos_dir,
+            self.thumbnails_dir,
+            self.frames_dir,
+            self.narration_dir,
+        ):
+            directory.mkdir(parents=True, exist_ok=True)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

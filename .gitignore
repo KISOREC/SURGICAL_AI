@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Local Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Storage & Uploaded Media (never commit patient/user videos or generated artifacts)
+storage/videos/*
+!storage/videos/.gitkeep
+storage/thumbnails/*
+!storage/thumbnails/.gitkeep
+storage/frames/*
+!storage/frames/.gitkeep
+storage/narration/*
+!storage/narration/.gitkeep
+
+# Datasets & Model Checkpoints
+datasets/raw/*
+!datasets/raw/.gitkeep
+datasets/processed/*
+!datasets/processed/.gitkeep
+datasets/annotations/*
+!datasets/annotations/.gitkeep
+models/phase/*
+!models/phase/.gitkeep
+models/instruments/*
+!models/instruments/.gitkeep
+models/embeddings/*
+!models/embeddings/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

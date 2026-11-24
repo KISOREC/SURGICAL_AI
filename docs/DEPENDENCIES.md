@@ -1,0 +1,60 @@
+# Dependencies — Surgical AI
+
+This file tracks installed packages, exact verified versions, installation commands, and rationale.
+
+## Host Runtime Versions (Verified 2026-11-24)
+
+- **Python:** `3.12.9` (`C:\Users\Kisore\AppData\Local\Programs\Python\Python312\`)
+- **Node.js:** `v24.20.0`
+- **npm:** `11.19.0`
+- **Git:** `2.56.0.windows.2`
+
+## Backend Python Packages (`E:\Surgical-AI\backend\.venv`)
+
+Install command:
+```powershell
+python -m venv E:\Surgical-AI\backend\.venv
+E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pip install --no-cache-dir -r E:\Surgical-AI\backend\requirements.txt -r E:\Surgical-AI\backend\requirements-dev.txt
+```
+
+Verified `pip freeze` versions:
+- `fastapi==0.165.0` — REST API framework
+- `uvicorn==0.54.0` — ASGI server
+- `pydantic==2.14.4` / `pydantic_core==2.50.5` — Schema validation
+- `pydantic-settings==2.16.3` — `.env` configuration management
+- `python-multipart==0.0.34` — Multipart video file uploads
+- `SQLAlchemy==2.1.9` (`[asyncio]`) — Async ORM
+- `greenlet==3.5.6` — Required by `sqlalchemy[asyncio]`
+- `aiosqlite==0.22.1` — Local zero-Docker async SQLite driver (Milestone 1 default)
+- `asyncpg==0.32.0` — Async PostgreSQL driver (target Docker/Postgres runtime)
+- `alembic==1.20.1` — Database migrations
+- `pgvector==0.5.1` — Vector column support for Milestone 4 RAG
+- `aiofiles==24.1.0` — Async chunked disk streaming
+- `httpx==0.28.1` — Async HTTP client and FastAPI test client
+- `pytest==8.4.2` / `pytest-asyncio==0.26.0` — Automated async API test suite
+
+## Frontend Node Packages (`E:\Surgical-AI\frontend`)
+
+Install command:
+```powershell
+npm --prefix E:\Surgical-AI\frontend install
+```
+
+Verified `npm list --depth=0` versions:
+- `react@18.3.1` / `react-dom@18.3.1` — UI library
+- `typescript@5.9.3` — Static typing
+- `vite@6.4.6` / `@vitejs/plugin-react@4.7.0` — Dev server & production bundler
+- `tailwindcss@4.3.5` / `@tailwindcss/vite@4.3.5` — Utility CSS
+- `react-router-dom@7.18.7` — Client-side routing
+- `@tanstack/react-query@5.108.4` — Server state & API caching
+- `zustand@5.1.0` — Playback/lesson client state
+- `axios@1.21.1` — HTTP client with upload progress tracking
+- `lucide-react@0.468.0` — UI icons
+- `@types/react@18.3.31` / `@types/react-dom@18.3.7` — TypeScript definitions
+
+## Deferred Dependencies (Upcoming Milestones)
+
+- **Milestone 2:** FFmpeg binary (`ffmpeg` on PATH), `opencv-python`, `numpy`, `pillow`, `ffmpeg-python`
+- **Milestone 3:** CPU-compatible PyTorch + phase recognition baseline dependencies
+- **Milestone 4:** `faster-whisper`, offline TTS (`pyttsx3` or SAPI), lightweight BGE embeddings
+- **Milestone 5+:** `three`, `@react-three/fiber`, `@react-three/drei`, `recharts`
