@@ -126,7 +126,10 @@ Begin **Milestone 3 — Surgical Phase Recognition**:
 
 ## 20. Current Git Branch and Latest Commit
 
-- Milestone 1 commit: `ba6b040` on `master` (Milestone 2 commit being created next).
+- Branch: `master`
+- Latest commits:
+  - `27e836f` — `feat(milestone-2): add FFmpeg video processing, frame extraction, and event timeline`
+  - `ba6b040` — `feat(milestone-1): initialize Surgical AI foundation, video upload, and playback`
 
 ## 21. Important Research References
 
