@@ -143,6 +143,7 @@ export function SurgicalVideoPlayer({
   }
 
   const mediaSrc = resolveMediaUrl(video.stream_url)
+  const posterSrc = video.thumbnail_url ? resolveMediaUrl(video.thumbnail_url) : undefined
   const effectiveDuration = duration || video.duration_seconds || 0
 
   return (
@@ -156,6 +157,7 @@ export function SurgicalVideoPlayer({
             }
           }}
           src={mediaSrc}
+          poster={posterSrc}
           crossOrigin="anonymous"
           className="h-full w-full object-contain"
           preload="metadata"

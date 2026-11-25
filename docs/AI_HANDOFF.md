@@ -29,10 +29,8 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 ## 5. Exact Files Created
 
 - Milestones 1–4: See `docs/CHANGELOG.md`.
-- Milestone 5:
-  - `backend/app/models/annotation.py`, `backend/app/schemas/annotation.py`
-  - `backend/app/annotations/service.py`, `backend/app/api/v1/annotations.py`
-  - `frontend/src/annotation-engine/AnnotationOverlayRenderer.tsx`, `ZoomMagnifierPanel.tsx`, `AnnotationStudioPanel.tsx`
+- Milestone 5: `backend/app/models/annotation.py`, `backend/app/schemas/annotation.py`, `backend/app/annotations/service.py`, `backend/app/api/v1/annotations.py`, `frontend/src/annotation-engine/{AnnotationOverlayRenderer.tsx,ZoomMagnifierPanel.tsx,AnnotationStudioPanel.tsx}`.
+- Post-M5 UX upgrade: `backend/app/narration/transcriber.py` (`faster-whisper==1.2.1`), auto-FFmpeg processing on upload, `STORAGE_ROOT=storage` path guard, full 7-stage curriculum-guided narration fallback, `<video poster>`, and continuous narration playback.
 
 ## 6. Exact Files Modified
 

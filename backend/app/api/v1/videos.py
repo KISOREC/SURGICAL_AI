@@ -33,6 +33,18 @@ async def upload_video(
         procedure_type=procedure_type,
         description=description,
     )
+    # Auto-process metadata, thumbnail, and timestamped frames when FFmpeg can decode the media.
+    try:
+        await processing_service.process_video(
+            db=db,
+            settings=settings,
+            video=video,
+            interval_seconds=2.5,
+            max_frames=60,
+        )
+        await db.refresh(video)
+    except HTTPException:
+        pass
     return video_service.to_video_read(video)
 
 

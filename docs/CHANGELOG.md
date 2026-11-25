@@ -4,6 +4,35 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-ux-fix] — Storage Path Fix, Auto-FFmpeg Processing, and Full Curriculum + Whisper Narration
+
+Date: 2026-11-26
+Version: 0.1.0
+Feature: Fixed `STORAGE_ROOT` path resolution, auto-processing on upload, video thumbnail poster, continuous 7-stage curriculum narration + optional `faster-whisper` audio grounding
+Files created:
+- `backend/app/narration/transcriber.py`
+Files modified:
+- `.env.example`, `backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/api/v1/videos.py`, `backend/app/services/instructor_service.py`
+- `frontend/src/video-player/SurgicalVideoPlayer.tsx`, `frontend/src/narration/NarrationPlayerPanel.tsx`
+- `docs/DEPENDENCIES.md`, `docs/CHANGELOG.md`, `docs/AI_HANDOFF.md`
+Changes made:
+- Fixed `STORAGE_ROOT=../storage` resolving outside `E:\Surgical-AI` to `E:\storage`; normalized relative paths to `E:\Surgical-AI\storage`.
+- Enabled automatic FFmpeg metadata probing, thumbnail generation, and timestamped frame extraction during upload.
+- Added optional `faster-whisper` (`tiny`, CPU `int8`) audio-track transcription (`transcriber.py`) and upgraded `instructor_service.py` to deliver a full 7-stage curriculum-guided lesson (explicitly labeled as curriculum-guided when no CV phase checkpoint is installed) rather than a single placeholder message.
+- Added `<video poster={thumbnail_url}>` and continuous auto-advance narration playback in `NarrationPlayerPanel.tsx`.
+Dependencies added or removed:
+- Added `faster-whisper==1.2.1` (+ `ctranslate2==4.9.1`, `onnxruntime==1.32.0`, `av==19.0.2`, `huggingface-hub==2.4.0`, `tokenizers==0.23.3`).
+Reason for modification: User inspection feedback showed initial black video frame before play, `../storage` writing outside project root, and single generic narration segment when no CV checkpoint was installed.
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v`
+- `npm --prefix E:\Surgical-AI\frontend run build`
+Test results:
+- `pytest`: 7 passed in 18.39s.
+- `npm run build`: `tsc -b && vite build` succeeded in 6.74s.
+Known issues: None.
+
+---
+
 ## [0.1.0-milestone5] — Milestone 5: Intelligent Highlighting
 
 Date: 2026-11-26

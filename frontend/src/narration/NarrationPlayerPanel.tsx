@@ -29,6 +29,7 @@ export function NarrationPlayerPanel({
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [narrationRate, setNarrationRate] = useState(1)
   const [syncWithVideo, setSyncWithVideo] = useState(true)
+  const [autoAdvance, setAutoAdvance] = useState(true)
 
   const generateMutation = useMutation({
     mutationFn: () =>
@@ -139,7 +140,15 @@ export function NarrationPlayerPanel({
         ref={audioRef}
         onPlay={() => setIsSpeaking(true)}
         onPause={() => setIsSpeaking(false)}
-        onEnded={() => setIsSpeaking(false)}
+        onEnded={() => {
+          setIsSpeaking(false)
+          if (!autoAdvance || !activeSegment) return
+          const currentIdx = segments.findIndex((s) => s.id === activeSegment.id)
+          const nextSeg = currentIdx >= 0 ? segments[currentIdx + 1] : undefined
+          if (nextSeg && nextSeg.audio_url) {
+            playSegmentAudio(nextSeg, true)
+          }
+        }}
         className="hidden"
       />
 
@@ -225,17 +234,28 @@ export function NarrationPlayerPanel({
           )}
 
           {/* Transcript List */}
-          <div className="flex items-center justify-between text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
             <span>Lesson Transcript ({segments.length} segments)</span>
-            <label className="flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={syncWithVideo}
-                onChange={(e) => setSyncWithVideo(e.target.checked)}
-                className="accent-cyan-400"
-              />
-              Follow video timestamp
-            </label>
+            <div className="flex items-center gap-3">
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={autoAdvance}
+                  onChange={(e) => setAutoAdvance(e.target.checked)}
+                  className="accent-cyan-400"
+                />
+                Continuous narration
+              </label>
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={syncWithVideo}
+                  onChange={(e) => setSyncWithVideo(e.target.checked)}
+                  className="accent-cyan-400"
+                />
+                Follow video
+              </label>
+            </div>
           </div>
 
           <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">

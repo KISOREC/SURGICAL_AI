@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     def storage_path(self) -> Path:
         path = Path(self.storage_root)
         if not path.is_absolute():
+            # Guard against legacy '../storage' resolving outside PROJECT_ROOT
+            if path.parts and path.parts[0] == "..":
+                path = Path(*path.parts[1:]) if len(path.parts) > 1 else Path("storage")
             path = (PROJECT_ROOT / path).resolve()
         return path
 

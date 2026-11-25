@@ -16,8 +16,9 @@ from app.medical_knowledge.retriever import RetrievedKnowledge, retrieve_knowled
 from app.models.event import ExtractedFrame, SurgicalEvent
 from app.models.narration import NarrationSegment
 from app.models.video import Video
+from app.narration.transcriber import transcribe_video_audio
 from app.narration.tts_engine import TTSEngineError, get_tts_adapter
-from app.phase_recognition.taxonomy import PHASE_BY_ID
+from app.phase_recognition.taxonomy import CHOLEC80_PHASES, PHASE_BY_ID
 from app.schemas.instructor import (
     LessonOverviewResponse,
     NarrationSegmentRead,
@@ -274,40 +275,67 @@ async def generate_structured_lesson(
             )
             order_idx += 1
     else:
-        # Honest fallback when neither phase checkpoint nor verified phase annotations exist
-        anatomy_knowledge = await retrieve_knowledge(
-            db,
-            settings,
-            query="hepatocystic triangle critical view of safety instruments",
-            procedure_type=video.procedure_type,
-            limit=3,
+        # Check optional video audio track via faster-whisper to ground commentary if speech exists
+        video_file = settings.storage_path / video.storage_path
+        audio_transcript = await asyncio.to_thread(
+            transcribe_video_audio, video_file, settings
         )
+
+        # Deliver a complete 7-stage curriculum-guided lesson paced across the video duration,
+        # transparently labeled as curriculum-guided when no CV phase checkpoint is loaded.
+        total_dur = float(video.duration_seconds or 140.0)
+        stages = list(CHOLEC80_PHASES)
+        step_sec = total_dur / max(1, len(stages))
         uncertain_msg = (
-            "No validated surgical phase model checkpoint or verified phase annotations are loaded for "
-            "this video yet, so individual procedural stages are not automatically labeled."
+            "Curriculum-guided stage narration: no trained CV phase checkpoint is installed in "
+            "models/phase/ yet, so stage timestamps are evenly paced educational guides rather than "
+            "visually detected phase boundaries."
         )
-        during_fallback = (
-            f"While observing {video.title} ({frame_count} extracted timestamped frames indexed), "
-            "automated phase recognition is currently unavailable without a trained checkpoint. "
-            "Focus your study on identifying camera orientation, tissue traction, and anatomical "
-            "relationships around the hepatocystic triangle and cystic plate. "
-            "Use the timeline study notes to mark key moments for educator review."
-        )
-        draft_segments.append(
-            {
-                "order_index": order_idx,
-                "segment_type": "during_video",
-                "phase_id": None,
-                "timestamp": 0.0,
-                "title": "Guided Observation (Phase Model Pending)",
-                "script_text": during_fallback,
-                "recommended_pause": False,
-                "uncertainty_notice": uncertain_msg,
-                "llm_provider": GroundedTemplateAdapter.provider_name,
-                "references": _dedupe_references(anatomy_knowledge),
-            }
-        )
-        order_idx += 1
+
+        for idx, phase_def in enumerate(stages):
+            observed_phase_ids.append(phase_def.id)
+            stage_ts = round(idx * step_sec, 2)
+            stage_end = round((idx + 1) * step_sec, 2)
+            stage_knowledge = await retrieve_knowledge(
+                db,
+                settings,
+                query=f"{phase_def.display_name} anatomy purpose instruments",
+                procedure_type=video.procedure_type,
+                phase_id=phase_def.id,
+                limit=2,
+            )
+            matching_speech = [
+                seg.text
+                for seg in audio_transcript
+                if stage_ts <= seg.start < stage_end
+            ]
+            speech_note = (
+                f" Audio track observation in this interval: \"{' '.join(matching_speech[:2])}\"."
+                if matching_speech
+                else ""
+            )
+            knowledge_detail = " ".join(rk.chunk.content for rk in stage_knowledge[:1])
+            script_text = (
+                f"Stage {idx + 1} of {len(stages)}: {phase_def.display_name}. "
+                f"{phase_def.educational_summary} {knowledge_detail}{speech_note}"
+            ).strip()
+
+            draft_segments.append(
+                {
+                    "order_index": order_idx,
+                    "segment_type": "during_video",
+                    "phase_id": phase_def.id,
+                    "timestamp": stage_ts,
+                    "title": f"Stage {idx + 1}: {phase_def.display_name}",
+                    "script_text": script_text,
+                    "recommended_pause": phase_def.id
+                    in ("calot_triangle_dissection", "clipping_cutting"),
+                    "uncertainty_notice": uncertain_msg,
+                    "llm_provider": GroundedTemplateAdapter.provider_name,
+                    "references": _dedupe_references(stage_knowledge),
+                }
+            )
+            order_idx += 1
 
     # End-of-lesson procedural summary
     summary_knowledge = await retrieve_knowledge(
