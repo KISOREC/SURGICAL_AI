@@ -2,8 +2,10 @@ import axios from 'axios'
 import type {
   ExtractedFrameListResponse,
   HealthStatus,
+  LessonOverview,
   PhaseAnalysisResponse,
   PhaseModelsOverview,
+  StudentQuestionResponse,
   SurgicalEvent,
   SurgicalEventListResponse,
   VideoLesson,
@@ -163,6 +165,37 @@ export async function importVerifiedPhases(
   const { data } = await apiClient.post<PhaseAnalysisResponse>(
     `/api/v1/videos/${videoId}/phases/import`,
     { segments, replace_existing: true },
+  )
+  return data
+}
+
+export async function fetchLesson(videoId: string): Promise<LessonOverview> {
+  const { data } = await apiClient.get<LessonOverview>(
+    `/api/v1/videos/${videoId}/lesson`,
+  )
+  return data
+}
+
+export async function generateLesson(
+  videoId: string,
+  options?: { synthesize_audio?: boolean; use_ollama?: boolean },
+): Promise<LessonOverview> {
+  const { data } = await apiClient.post<LessonOverview>(
+    `/api/v1/videos/${videoId}/lesson/generate`,
+    options ?? { synthesize_audio: true, use_ollama: true },
+    { timeout: 180000 },
+  )
+  return data
+}
+
+export async function askInstructor(
+  videoId: string,
+  payload: { question: string; timestamp: number; use_ollama?: boolean },
+): Promise<StudentQuestionResponse> {
+  const { data } = await apiClient.post<StudentQuestionResponse>(
+    `/api/v1/videos/${videoId}/ask`,
+    payload,
+    { timeout: 60000 },
   )
   return data
 }

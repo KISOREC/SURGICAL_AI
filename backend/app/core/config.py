@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     ffprobe_path: str | None = None
     phase_confidence_threshold: float = 0.60
 
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:3b-instruct"
+    ollama_timeout_seconds: float = 30.0
+    embedding_dimension: int = 384
+    tts_engine: str = "pyttsx3"
+    tts_rate_wpm: int = 165
+
     @property
     def storage_path(self) -> Path:
         path = Path(self.storage_root)

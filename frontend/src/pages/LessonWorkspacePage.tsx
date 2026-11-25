@@ -1,24 +1,20 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  ArrowLeft,
-  BookOpen,
-  Clock,
-  Cpu,
-  MessageSquare,
-  Sparkles,
-  Volume2,
-} from 'lucide-react'
+import { ArrowLeft, BookOpen, Clock, Cpu } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import { StudentQAPanel } from '../ai-tutor/StudentQAPanel'
+import { SelfCheckQuizPanel } from '../assessments/SelfCheckQuizPanel'
 import {
   fetchEvents,
   fetchFrames,
+  fetchLesson,
   fetchVideo,
   formatDuration,
   formatFileSize,
   processVideo,
   updateVideoMetadata,
 } from '../lib/api'
+import { NarrationPlayerPanel } from '../narration/NarrationPlayerPanel'
 import { useLessonStore } from '../stores/useLessonStore'
 import { PhaseAnalysisPanel } from '../timeline/PhaseAnalysisPanel'
 import { SurgicalTimeline } from '../timeline/SurgicalTimeline'
@@ -50,6 +46,12 @@ export function LessonWorkspacePage() {
   const { data: eventsData } = useQuery({
     queryKey: ['events', videoId],
     queryFn: () => fetchEvents(videoId!),
+    enabled: Boolean(videoId),
+  })
+
+  const { data: lessonData } = useQuery({
+    queryKey: ['lesson', videoId],
+    queryFn: () => fetchLesson(videoId!),
     enabled: Boolean(videoId),
   })
 
@@ -189,39 +191,12 @@ export function LessonWorkspacePage() {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-              <Sparkles className="h-4 w-4 text-cyan-400" />
-              AI Surgical Instructor
-            </h2>
-            <p className="mt-2 text-xs text-slate-400">
-              Surgical phase inference (Milestone 3) and evidence-grounded instructor
-              explanations (Milestone 4) will connect to this timeline without altering the
-              underlying event schema.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-              <Volume2 className="h-4 w-4 text-cyan-400" />
-              Synchronized Narration
-            </h2>
-            <p className="mt-2 text-xs text-slate-400">
-              Offline TTS narration and synchronized transcripts are scheduled for
-              Milestone 4.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-              <MessageSquare className="h-4 w-4 text-cyan-400" />
-              Student Q&amp;A &amp; References
-            </h2>
-            <p className="mt-2 text-xs text-slate-400">
-              Ask timestamp-anchored medical questions once RAG (`pgvector`) is enabled in
-              Milestone 4.
-            </p>
-          </div>
+          <NarrationPlayerPanel videoId={video.id} lesson={lessonData} />
+          <StudentQAPanel videoId={video.id} />
+          <SelfCheckQuizPanel
+            questions={lessonData?.questions ?? []}
+            references={lessonData?.references ?? []}
+          />
 
           {video.description && (
             <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">

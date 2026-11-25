@@ -175,6 +175,7 @@ async def delete_video(db: AsyncSession, settings: Settings, video: Video) -> No
     file_path = (settings.storage_path / video.storage_path).resolve()
     thumb_path = (settings.thumbnails_dir / f"{video.id}.jpg").resolve()
     frames_dir = (settings.frames_dir / video.id).resolve()
+    narration_dir = (settings.narration_dir / video.id).resolve()
     storage_root = settings.storage_path.resolve()
     await db.delete(video)
     await db.commit()
@@ -184,6 +185,8 @@ async def delete_video(db: AsyncSession, settings: Settings, video: Video) -> No
         thumb_path.unlink(missing_ok=True)
     if storage_root in frames_dir.parents and frames_dir.is_dir():
         shutil.rmtree(frames_dir, ignore_errors=True)
+    if storage_root in narration_dir.parents and narration_dir.is_dir():
+        shutil.rmtree(narration_dir, ignore_errors=True)
 
 
 def parse_byte_range(range_header: str | None, file_size: int) -> tuple[int, int, bool]:

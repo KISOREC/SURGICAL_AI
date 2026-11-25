@@ -12,33 +12,34 @@
   - [x] Portable FFmpeg/FFprobe `9.1-essentials_build` at `E:\tools\ffmpeg\` + CV packages
   - [x] Video probing, thumbnail generation, timestamped frame extraction (`pts_time`), `SurgicalEvent` storage, and `SurgicalTimeline` UI
 - [x] **Milestone 3 — Surgical Phase Recognition:**
-  - [x] Inspected `CAMMA-public/Surgical-Phase-Recognition`, `xmed-lab/SurgFormer`, `CAMMA-public/TF-Cholec80`, `CAMMA-public/cholect50`, and `parsa-pourmand/surgical-tool-tracking`; updated `docs/RESEARCH_REFERENCES.md`, `docs/DATASETS.md`, and `datasets/registry/datasets.json`
-  - [x] Installed CPU-only `torch==2.15.0+cpu` and `torchvision==0.29.2+cpu`
-  - [x] Implemented Cholec80 7-phase taxonomy (`taxonomy.py`), `MobileNetV3-Small + MS-TCN` CPU baseline (`mstcn.py`), model-independent `PhaseRecognitionAdapter` (`base.py`, `mstcn_adapter.py`), and Colab/Kaggle training template (`research/phase_recognition/train_mstcn_cholec80.py`)
-  - [x] Added `/api/v1/phases/models`, `/api/v1/videos/{id}/analyze-phases` (honest `checkpoint_required` guard when weights are absent), and `/api/v1/videos/{id}/phases/import` (verified educator/dataset phase annotations)
-  - [x] Built `frontend/src/timeline/PhaseAnalysisPanel.tsx` (color-coded phase bar, active phase summary, confidence/uncertainty flags, verified annotation importer)
-  - [x] Verified with `pytest` (`5 passed`) and `vite build`
+  - [x] Upstream repo & dataset audit (`RESEARCH_REFERENCES.md`, `DATASETS.md`, `datasets/registry/datasets.json`)
+  - [x] CPU PyTorch (`2.15.0+cpu`) + `MobileNetV3-Small + MS-TCN` adapter, honest `checkpoint_required` guard, verified phase import, and `PhaseAnalysisPanel` UI
+- [x] **Milestone 4 — AI Surgical Instructor:**
+  - [x] Installed `pyttsx3==2.99` (`pywin32`, `comtypes`) and verified offline Windows SAPI5 WAV synthesis
+  - [x] Built `KnowledgeChunk` (`pgvector` + SQLite JSON vector fallback), seeded 13 cited open-educational medical chunks, semantic RAG search, custom ingestion, and educator review workflow
+  - [x] Implemented `OllamaLLMAdapter` + `GroundedTemplateAdapter` fallback, structured lesson builder (`before_video` w/ general PPE checklist, `during_video`, `after_phase` recap, `end_summary`), self-check quiz generator, and timestamped Q&A enforcing observed / predicted / knowledge / uncertain separation
+  - [x] Implemented `NarrationPlayerPanel` (synchronized audio, speed `0.75x`–`1.5x`, subtitles, clickable transcript), `StudentQAPanel`, and `SelfCheckQuizPanel`
+  - [x] Verified with `pytest` (`6 passed`) and `vite build`
 
 ## Current Tasks
 
-- [ ] **Milestone 4 — AI Surgical Instructor (Next):**
-  - [ ] Set up PostgreSQL + pgvector (or evaluate local/Docker Postgres vs local vector store fallback) and build medical knowledge schema + cited ingestion pipeline
-  - [ ] Implement structured AI Surgical Instructor workflow (pre-lesson intro, during-video context-aware explanations with uncertainty handling, post-phase recap, end-of-lesson summary + self-check questions)
-  - [ ] Implement model-independent LLM adapter (Ollama optional local inference + deterministic evidence-grounded fallback when Ollama is offline)
-  - [ ] Implement pluggable offline TTS narration service (Windows-compatible offline speech synthesis) and frontend synchronized narration + Q&A panel (`frontend/src/narration/`, `frontend/src/ai-tutor/`, `frontend/src/assessments/`)
+- [ ] **Milestone 5 — Intelligent Highlighting (Next):**
+  - [ ] Implement normalized-coordinate `Annotation` model, schemas, and APIs (`backend/app/annotations/`) driven strictly by verified metadata or CV detections (never LLM-invented coordinates)
+  - [ ] Build `frontend/src/annotation-engine/` Canvas/SVG overlay renderer supporting arrows, labels, bounding boxes, highlight outlines, optional dimming, and zoomed-in explanatory crop panels synchronized with video playback and narration
+  - [ ] Add uncertainty fallback text callout panel when visual localization is unavailable
 
-## Pending Tasks (Milestones 5–7)
+## Pending Tasks (Milestones 6–7)
 
-- [ ] **Milestone 5:** Build normalized-coordinate visual annotation engine (arrows, labels, boxes, outlines, zoom panels) synchronized with narration
 - [ ] **Milestone 6:** Experimental live webcam/simulator capture decoupled from inference pipeline + optional ArUco tracking
 - [ ] **Milestone 7:** End-to-end testing, timestamp accuracy validation, offline verification, educator review workflow, v0.1 release prep
 
 ## Blocked Tasks
 
-- *None* (Note: Cholec80 85.2 GB full download requires Colab/Kaggle due to laptop disk size; Milestone 4 `pgvector` requires PostgreSQL + pgvector if Docker/Postgres is installed).
+- *None*
 
 ## Future Improvements (Post-v0.1)
 
 - Three.js / React Three Fiber interactive 3D anatomy viewer
 - Learning analytics dashboard with Recharts
 - Train Cholec80 MS-TCN weights in Colab/Kaggle GPU and export to `models/phase/`
+- Optional `faster-whisper` audio transcription for narrated surgical video imports

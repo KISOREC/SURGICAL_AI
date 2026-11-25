@@ -150,3 +150,69 @@ export interface PhaseAnalysisResponse {
   segments: PhaseSegment[];
   events_created_count: number;
 }
+
+export interface KnowledgeReference {
+  title: string;
+  source_title: string;
+  author: string;
+  publication_or_edition: string;
+  url_or_identifier: string;
+  page_or_section: string;
+  license: string;
+  educator_review_status: string;
+}
+
+export interface NarrationSegment {
+  id: string;
+  video_id: string;
+  order_index: number;
+  segment_type: string;
+  phase_id: string | null;
+  timestamp: number;
+  duration_seconds: number | null;
+  title: string;
+  script_text: string;
+  recommended_pause: boolean;
+  uncertainty_notice: string | null;
+  audio_url: string | null;
+  tts_engine: string | null;
+  llm_provider: string;
+  verification_status: string;
+  references: KnowledgeReference[];
+  created_at: string;
+}
+
+export interface SelfCheckQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+  reference_slug: string;
+}
+
+export interface LessonOverview {
+  video_id: string;
+  procedure_type: string;
+  llm_provider: string;
+  tts_engine: string | null;
+  audio_generated_count: number;
+  segments: NarrationSegment[];
+  questions: SelfCheckQuestion[];
+  references: KnowledgeReference[];
+  educational_disclaimer: string;
+}
+
+export interface StudentQuestionResponse {
+  video_id: string;
+  timestamp: number;
+  question: string;
+  answer_summary: string;
+  visually_observed: string[];
+  ai_predictions: string[];
+  established_medical_knowledge: string[];
+  uncertain_or_unverified: string[];
+  references: KnowledgeReference[];
+  llm_provider: string;
+  educational_disclaimer: string;
+}

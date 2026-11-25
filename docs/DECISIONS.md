@@ -29,3 +29,8 @@
 - **Date:** 2026-11-26
 - **Decision:** Implement a pure-PyTorch `MobileNetV3-Small + MS-TCN` adapter (`backend/app/phase_recognition/`) using CPU-only PyTorch (`2.15.0+cpu`), while keeping CAMMA TF1.14 and CUDA-dependent SurgFormer as research references only.
 - **Reason:** Repository inspection confirmed `CAMMA-public/Surgical-Phase-Recognition` relies on legacy TensorFlow 1.14 + CUDA 10.1 (`CC BY-NC-SA 4.0`) and `xmed-lab/SurgFormer` requires compiling CUDA Deformable DETR operators (`models/ops/make.sh`) with weights targeting TMVP-SurVideo cardiac data. Pure-PyTorch MS-TCN runs deterministically on Windows CPU and requires no fabricated predictions when `models/phase/manifest.json` is absent.
+
+## DEC-007: Dual Vector Column (pgvector + SQLite JSON) & Offline RAG Fallback
+- **Date:** 2026-11-26
+- **Decision:** Define `KnowledgeChunk.embedding` as `pgvector.sqlalchemy.Vector(384).with_variant(JSON(), "sqlite")`, paired with a deterministic CPU 384-D `LocalHashedSemanticEmbedder` and `OllamaLLMAdapter` -> `GroundedTemplateAdapter` fallback.
+- **Reason:** Enables zero-Docker local offline RAG and TTS narration out of the box on Windows 11 CPU while retaining native PostgreSQL `pgvector` `<=>` cosine distance queries whenever Docker/Postgres is enabled, and optional local Ollama LLM enhancement without paid API keys.

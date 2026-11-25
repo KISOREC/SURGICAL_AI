@@ -2,10 +2,12 @@
 
 from fastapi import APIRouter
 
-from app.api.v1 import events, health, phases, videos
+from app.api.v1 import events, health, instructor, knowledge, phases, videos
 
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(videos.router)
 api_router.include_router(events.router)
 api_router.include_router(phases.router)
+api_router.include_router(knowledge.router)
+api_router.include_router(instructor.router)

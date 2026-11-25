@@ -4,6 +4,51 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-milestone4] — Milestone 4: AI Surgical Instructor
+
+Date: 2026-11-26
+Version: 0.1.0
+Feature: Milestone 4 AI Surgical Instructor (Cited Medical Knowledge RAG, Structured Lesson Builder, Offline Windows SAPI5 TTS, Timestamped Q&A, Self-Check Quiz)
+Files created:
+- `backend/app/models/knowledge.py`
+- `backend/app/models/narration.py`
+- `backend/app/medical_knowledge/embeddings.py`
+- `backend/app/medical_knowledge/seed_data.py`
+- `backend/app/medical_knowledge/retriever.py`
+- `backend/app/narration/tts_engine.py`
+- `backend/app/services/llm_adapter.py`
+- `backend/app/assessments/quiz_service.py`
+- `backend/app/schemas/instructor.py`
+- `backend/app/services/instructor_service.py`
+- `backend/app/api/v1/knowledge.py`
+- `backend/app/api/v1/instructor.py`
+- `frontend/src/narration/NarrationPlayerPanel.tsx`
+- `frontend/src/ai-tutor/StudentQAPanel.tsx`
+- `frontend/src/assessments/SelfCheckQuizPanel.tsx`
+Files modified:
+- `backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/database/session.py`, `backend/app/models/video.py`, `backend/app/services/video_service.py`, `backend/app/api/v1/router.py`, `backend/tests/test_api.py`
+- `frontend/src/types/video.ts`, `frontend/src/lib/api.ts`, `frontend/src/pages/LessonWorkspacePage.tsx`
+- `docs/DEPENDENCIES.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `docs/CHANGELOG.md`, `docs/AI_HANDOFF.md`
+Changes made:
+- Installed `pyttsx3==2.99` (`comtypes==1.5.0`, `pywin32==312`) and implemented thread-safe Windows SAPI5 offline WAV synthesis (`WindowsSAPITTSAdapter` behind `TTSAdapter`).
+- Added `KnowledgeChunk` (`pgvector` `Vector(384)` on Postgres + `JSON` cosine fallback on SQLite), seeded 13 cited educational chunks (WHO, SAGES, OpenStax CC BY 4.0, Cholec80 taxonomy), and added knowledge search, ingestion, and educator review endpoints (`/api/v1/knowledge*`).
+- Added `OllamaLLMAdapter` with deterministic `GroundedTemplateAdapter` fallback, generating `before_video` (with non-institution-specific PPE checklist), `during_video`, `after_phase` recap, and `end_summary` segments plus self-check MCQs.
+- Added `/api/v1/videos/{id}/lesson/generate`, `/lesson`, `/narration/{seg_id}/audio`, and `/ask` (distinguishing visually observed, AI predictions, established medical knowledge, and uncertain/unverified information).
+- Built frontend `NarrationPlayerPanel`, `StudentQAPanel`, and `SelfCheckQuizPanel` integrated into `LessonWorkspacePage`.
+Dependencies added or removed:
+- Added `pyttsx3==2.99`, `comtypes==1.5.0`, `pypiwin32==223`, `pywin32==312`.
+Reason for modification: Complete Milestone 4 deliverable (narrated, evidence-grounded surgical learning experience).
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v`
+- `npm --prefix E:\Surgical-AI\frontend run build`
+Test results:
+- `pytest`: 6 passed in 28.51s (including cited knowledge seeding & search, educator review status, lesson generation across all 4 stage types, real offline WAV TTS RIFF audio streaming, 4-part epistemic Q&A, and narration cleanup).
+- `npm run build`: `tsc -b && vite build` succeeded in 6.88s (`dist/assets/index-ClX7A8sX.js`, `348.55 kB`).
+Known issues:
+- Ollama is not installed locally, so lesson generation uses `GroundedTemplateAdapter` by default until Ollama (`qwen2.5:3b-instruct`) is installed.
+
+---
+
 ## [0.1.0-milestone3] — Milestone 3: Surgical Phase Recognition
 
 Date: 2026-11-26

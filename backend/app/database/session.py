@@ -43,11 +43,13 @@ async def init_db() -> None:
     """Create database tables if they do not exist."""
     # Import models so metadata is registered before create_all.
     from sqlalchemy import text
-    from app.models import event, video  # noqa: F401
+    from app.models import event, knowledge, narration, video  # noqa: F401
 
     settings = get_settings()
     settings.ensure_storage_dirs()
     async with engine.begin() as conn:
+        if settings.database_url.startswith("postgresql"):
+            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         await conn.run_sync(Base.metadata.create_all)
         if settings.database_url.startswith("sqlite"):
             cols_result = await conn.execute(text("PRAGMA table_info(videos)"))

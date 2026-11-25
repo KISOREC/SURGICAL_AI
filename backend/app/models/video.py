@@ -63,3 +63,9 @@ class Video(Base):
         cascade="all, delete-orphan",
         order_by="SurgicalEvent.timestamp",
     )
+    narrations = relationship(
+        "NarrationSegment",
+        back_populates="video",
+        cascade="all, delete-orphan",
+        order_by="NarrationSegment.order_index",
+    )

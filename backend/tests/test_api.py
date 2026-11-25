@@ -370,3 +370,121 @@ async def test_phase_recognition_honest_unconfigured_import_and_cpu_inference(
     statuses = {e["verification_status"] for e in events_res.json()["items"]}
     assert "verified_annotation" in statuses
     assert "unverified" in statuses
+
+
+@pytest.mark.asyncio
+async def test_knowledge_rag_instructor_lesson_tts_and_student_qa(test_client) -> None:
+    client, settings, _tmp_path = test_client
+
+    # 1. Seed & search medical knowledge
+    list_k = await client.get("/api/v1/knowledge")
+    assert list_k.status_code == 200
+    assert len(list_k.json()) >= 10
+
+    search_k = await client.get(
+        "/api/v1/knowledge/search",
+        params={"q": "Calot triangle cystic duct artery Critical View of Safety"},
+    )
+    assert search_k.status_code == 200
+    items = search_k.json()["items"]
+    assert len(items) >= 1
+    assert any("calot" in it["chunk"]["slug"] or "critical" in it["chunk"]["slug"] for it in items)
+
+    # Custom educator knowledge ingestion & review status update
+    ingest_res = await client.post(
+        "/api/v1/knowledge",
+        json={
+            "slug": "custom-rouviere-landmark",
+            "category": "anatomy",
+            "procedure_type": "laparoscopic_cholecystectomy",
+            "phase_id": "calot_triangle_dissection",
+            "title": "Rouviere Sulcus Orientation",
+            "source_title": "Open Surgical Landmark Guide",
+            "author": "Surgical Educator Team",
+            "publication_or_edition": "v0.1",
+            "url_or_identifier": "https://www.sages.org/safe-cholecystectomy-program/",
+            "page_or_section": "Anatomical Landmarks",
+            "license": "CC BY 4.0",
+            "content": "Rouviere sulcus is a useful anatomical landmark on the right hepatic lobe indicating a plane above the common bile duct.",
+        },
+    )
+    assert ingest_res.status_code == 201
+    chunk_id = ingest_res.json()["id"]
+    assert ingest_res.json()["educator_review_status"] == "pending_educator_review"
+
+    review_res = await client.patch(
+        f"/api/v1/knowledge/{chunk_id}/review",
+        params={"review_status": "verified_educational_content"},
+    )
+    assert review_res.status_code == 200
+    assert review_res.json()["educator_review_status"] == "verified_educational_content"
+
+    # 2. Upload video + import verified phase + generate structured lesson with offline TTS
+    sample_bytes = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + (b"B" * 1024)
+    up_res = await client.post(
+        "/api/v1/videos/upload",
+        data={
+            "title": "Cholecystectomy Teaching Case",
+            "procedure_type": "laparoscopic_cholecystectomy",
+        },
+        files={"file": ("lesson.mp4", sample_bytes, "video/mp4")},
+    )
+    assert up_res.status_code == 201
+    video_id = up_res.json()["id"]
+
+    imp_res = await client.post(
+        f"/api/v1/videos/{video_id}/phases/import",
+        json={
+            "segments": [
+                {
+                    "phase_label": "calot_triangle_dissection",
+                    "start_timestamp": 2.0,
+                    "end_timestamp": 12.0,
+                }
+            ]
+        },
+    )
+    assert imp_res.status_code == 200
+
+    lesson_res = await client.post(
+        f"/api/v1/videos/{video_id}/lesson/generate",
+        json={"synthesize_audio": True, "use_ollama": False},
+    )
+    assert lesson_res.status_code == 200, lesson_res.text
+    lesson = lesson_res.json()
+    seg_types = [s["segment_type"] for s in lesson["segments"]]
+    assert "before_video" in seg_types
+    assert "during_video" in seg_types
+    assert "after_phase" in seg_types
+    assert "end_summary" in seg_types
+    assert len(lesson["questions"]) >= 3
+    assert len(lesson["references"]) >= 1
+    assert lesson["audio_generated_count"] == len(lesson["segments"])
+
+    first_audio_url = lesson["segments"][0]["audio_url"]
+    assert first_audio_url is not None
+    audio_res = await client.get(first_audio_url)
+    assert audio_res.status_code == 200
+    assert audio_res.content[:4] == b"RIFF"
+
+    # 3. Student timestamped Q&A distinguishes observed / predicted / knowledge / uncertain
+    qa_res = await client.post(
+        f"/api/v1/videos/{video_id}/ask",
+        json={
+            "question": "Why is Calot triangle dissection important here?",
+            "timestamp": 5.0,
+            "use_ollama": False,
+        },
+    )
+    assert qa_res.status_code == 200
+    qa = qa_res.json()
+    assert len(qa["visually_observed"]) >= 1
+    assert len(qa["ai_predictions"]) >= 1
+    assert len(qa["established_medical_knowledge"]) >= 1
+    assert len(qa["uncertain_or_unverified"]) >= 1
+    assert len(qa["references"]) >= 1
+
+    # 4. Deleting video cleans up narration WAV directory
+    del_res = await client.delete(f"/api/v1/videos/{video_id}")
+    assert del_res.status_code == 204
+    assert not (settings.narration_dir / video_id).exists()
