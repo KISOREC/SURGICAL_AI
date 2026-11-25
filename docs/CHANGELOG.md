@@ -4,6 +4,45 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-milestone3] — Milestone 3: Surgical Phase Recognition
+
+Date: 2026-11-26
+Version: 0.1.0
+Feature: Milestone 3 Surgical Phase Recognition (Research repo audit, CPU PyTorch MS-TCN baseline, model-independent phase adapter, phase timeline UI)
+Files created:
+- `datasets/registry/datasets.json`
+- `research/phase_recognition/train_mstcn_cholec80.py`
+- `backend/app/phase_recognition/taxonomy.py`
+- `backend/app/phase_recognition/mstcn.py`
+- `backend/app/phase_recognition/base.py`
+- `backend/app/phase_recognition/mstcn_adapter.py`
+- `backend/app/schemas/phase.py`
+- `backend/app/services/phase_service.py`
+- `backend/app/api/v1/phases.py`
+- `frontend/src/timeline/PhaseAnalysisPanel.tsx`
+Files modified:
+- `backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/api/v1/router.py`, `backend/tests/test_api.py`
+- `frontend/src/types/video.ts`, `frontend/src/lib/api.ts`, `frontend/src/pages/LessonWorkspacePage.tsx`
+- `docs/RESEARCH_REFERENCES.md`, `docs/DATASETS.md`, `docs/DEPENDENCIES.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `docs/CHANGELOG.md`, `docs/AI_HANDOFF.md`
+Changes made:
+- Inspected upstream GitHub repos (`CAMMA-public/Surgical-Phase-Recognition`, `xmed-lab/SurgFormer`, `CAMMA-public/TF-Cholec80`, `CAMMA-public/cholect50`, `parsa-pourmand/surgical-tool-tracking`) and documented licenses, dependencies, weight status, and hardware/OS compatibility.
+- Installed CPU-only `torch==2.15.0+cpu` and `torchvision==0.29.2+cpu` inside `backend/.venv`.
+- Implemented Cholec80 7-phase taxonomy, `MSTCNPhasePipeline` (`MobileNetV3-Small + MS-TCN`), and `PhaseRecognitionAdapter` interface returning `checkpoint_required` when no validated weights exist in `models/phase/` (never fabricating predictions) and running CPU inference when a `manifest.json` + `.pt` checkpoint is present.
+- Added `/api/v1/phases/models`, `/api/v1/videos/{id}/analyze-phases`, and `/api/v1/videos/{id}/phases/import` (verified human/dataset annotations), plus the interactive `PhaseAnalysisPanel` UI with proportional color-coded phase bar, confidence/uncertainty flags, and click-to-seek.
+Dependencies added or removed:
+- Added `torch==2.15.0+cpu`, `torchvision==0.29.2+cpu` (and transitive deps: `filelock`, `fsspec`, `jinja2`, `mpmath`, `networkx`, `setuptools`, `sympy`).
+Reason for modification: Complete Milestone 3 deliverable (educational surgical phase timeline and model-independent inference architecture).
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v`
+- `npm --prefix E:\Surgical-AI\frontend run build`
+Test results:
+- `pytest`: 5 passed in 19.42s (verified `checkpoint_required` guard, verified annotation import + Cholec80 label normalization, and end-to-end CPU `MSTCNPhasePipeline` forward pass over FFmpeg-extracted frames measuring real CPU latency).
+- `npm run build`: `tsc -b && vite build` succeeded in 8.13s (`dist/assets/index-5WQeqAc_.js`, `335.40 kB`).
+Known issues:
+- No pretrained Cholec80 phase weights are bundled in `models/phase/` yet (`status: checkpoint_required`); Colab/Kaggle GPU training is required to produce `mstcn_cholec80.pt`.
+
+---
+
 ## [0.1.0-milestone2] — Milestone 2: Video Intelligence Foundation
 
 Date: 2026-11-25

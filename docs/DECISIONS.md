@@ -24,3 +24,8 @@
 - **Date:** 2026-11-24
 - **Decision:** Implement RFC 7233 `Range` / `206 Partial Content` streaming on `GET /api/v1/videos/{id}/stream` instead of buffering entire videos into memory.
 - **Reason:** Surgical procedure videos can be hundreds of megabytes; chunked range streaming enables instant HTML5 seeking, playback speed changes, and low RAM overhead on 16 GB systems.
+
+## DEC-006: Pure-PyTorch CPU MS-TCN Baseline Over Legacy TF1 / CUDA SurgFormer
+- **Date:** 2026-11-26
+- **Decision:** Implement a pure-PyTorch `MobileNetV3-Small + MS-TCN` adapter (`backend/app/phase_recognition/`) using CPU-only PyTorch (`2.15.0+cpu`), while keeping CAMMA TF1.14 and CUDA-dependent SurgFormer as research references only.
+- **Reason:** Repository inspection confirmed `CAMMA-public/Surgical-Phase-Recognition` relies on legacy TensorFlow 1.14 + CUDA 10.1 (`CC BY-NC-SA 4.0`) and `xmed-lab/SurgFormer` requires compiling CUDA Deformable DETR operators (`models/ops/make.sh`) with weights targeting TMVP-SurVideo cardiac data. Pure-PyTorch MS-TCN runs deterministically on Windows CPU and requires no fabricated predictions when `models/phase/manifest.json` is absent.

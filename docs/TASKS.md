@@ -6,38 +6,39 @@
 - [x] Initialize Git repository and modular directory tree
 - [x] Create mandatory documentation and AI handoff files
 - [x] **Milestone 1 — Foundation:**
-  - [x] Create FastAPI backend skeleton (`core`, `database`, `models`, `schemas`, `services`, `api/v1`)
-  - [x] Install initial CPU-first backend dependencies in `backend/.venv`
-  - [x] Implement `GET /api/v1/health` endpoint
-  - [x] Implement video upload, listing, metadata retrieval/update, deletion, and RFC 7233 byte-range streaming
-  - [x] Create React + TypeScript + Vite + Tailwind frontend skeleton and HTML5 video player
+  - [x] FastAPI backend (`health`, video upload, list, metadata, delete, HTTP `206` Range streaming)
+  - [x] React + TypeScript + Vite + Tailwind frontend, upload card, library, and HTML5 player
 - [x] **Milestone 2 — Video Intelligence Foundation:**
-  - [x] Install portable FFmpeg/FFprobe `9.1-essentials_build` at `E:\tools\ffmpeg\` and Milestone 2 CV packages (`ffmpeg-python`, `opencv-python`, `numpy`, `pillow`)
-  - [x] Implement `backend/app/video_processing/ffmpeg_service.py` (duration/FPS/resolution/codec probing, JPEG thumbnail generation, timestamped frame extraction preserving `pts_time`)
-  - [x] Add `ExtractedFrame` and `SurgicalEvent` ORM models (`backend/app/models/event.py`), schemas, processing service, and APIs (`POST /process`, `GET /thumbnail`, `GET /frames`, `GET /frames/{id}/image`, `GET/POST/DELETE /events`)
-  - [x] Build `frontend/src/timeline/SurgicalTimeline.tsx` (interactive timeline scrubber, extracted frame strip, timestamped study notes, structured event log) and thumbnail library cards
-  - [x] Verify Milestone 2 end-to-end with `pytest` (`4 passed`) and `vite build`
+  - [x] Portable FFmpeg/FFprobe `9.1-essentials_build` at `E:\tools\ffmpeg\` + CV packages
+  - [x] Video probing, thumbnail generation, timestamped frame extraction (`pts_time`), `SurgicalEvent` storage, and `SurgicalTimeline` UI
+- [x] **Milestone 3 — Surgical Phase Recognition:**
+  - [x] Inspected `CAMMA-public/Surgical-Phase-Recognition`, `xmed-lab/SurgFormer`, `CAMMA-public/TF-Cholec80`, `CAMMA-public/cholect50`, and `parsa-pourmand/surgical-tool-tracking`; updated `docs/RESEARCH_REFERENCES.md`, `docs/DATASETS.md`, and `datasets/registry/datasets.json`
+  - [x] Installed CPU-only `torch==2.15.0+cpu` and `torchvision==0.29.2+cpu`
+  - [x] Implemented Cholec80 7-phase taxonomy (`taxonomy.py`), `MobileNetV3-Small + MS-TCN` CPU baseline (`mstcn.py`), model-independent `PhaseRecognitionAdapter` (`base.py`, `mstcn_adapter.py`), and Colab/Kaggle training template (`research/phase_recognition/train_mstcn_cholec80.py`)
+  - [x] Added `/api/v1/phases/models`, `/api/v1/videos/{id}/analyze-phases` (honest `checkpoint_required` guard when weights are absent), and `/api/v1/videos/{id}/phases/import` (verified educator/dataset phase annotations)
+  - [x] Built `frontend/src/timeline/PhaseAnalysisPanel.tsx` (color-coded phase bar, active phase summary, confidence/uncertainty flags, verified annotation importer)
+  - [x] Verified with `pytest` (`5 passed`) and `vite build`
 
 ## Current Tasks
 
-- [ ] **Milestone 3 — Surgical Phase Recognition (Next):**
-  - [ ] Inspect CAMMA `Surgical-Phase-Recognition` and `SurgFormer` repositories (README, requirements, licenses, weights, CPU/Windows compatibility)
-  - [ ] Document dataset access status and establish a clean model-independent phase inference adapter interface (`backend/app/phase_recognition/`)
-  - [ ] Support phase timeline visualization and confidence/uncertainty display when a validated compatible model is configured
+- [ ] **Milestone 4 — AI Surgical Instructor (Next):**
+  - [ ] Set up PostgreSQL + pgvector (or evaluate local/Docker Postgres vs local vector store fallback) and build medical knowledge schema + cited ingestion pipeline
+  - [ ] Implement structured AI Surgical Instructor workflow (pre-lesson intro, during-video context-aware explanations with uncertainty handling, post-phase recap, end-of-lesson summary + self-check questions)
+  - [ ] Implement model-independent LLM adapter (Ollama optional local inference + deterministic evidence-grounded fallback when Ollama is offline)
+  - [ ] Implement pluggable offline TTS narration service (Windows-compatible offline speech synthesis) and frontend synchronized narration + Q&A panel (`frontend/src/narration/`, `frontend/src/ai-tutor/`, `frontend/src/assessments/`)
 
-## Pending Tasks (Milestones 4–7)
+## Pending Tasks (Milestones 5–7)
 
-- [ ] **Milestone 4:** Set up PostgreSQL + pgvector (`docker-compose.yml`), build cited medical knowledge ingestion & RAG, implement structured surgical instructor explanations and pluggable offline TTS narration
 - [ ] **Milestone 5:** Build normalized-coordinate visual annotation engine (arrows, labels, boxes, outlines, zoom panels) synchronized with narration
 - [ ] **Milestone 6:** Experimental live webcam/simulator capture decoupled from inference pipeline + optional ArUco tracking
 - [ ] **Milestone 7:** End-to-end testing, timestamp accuracy validation, offline verification, educator review workflow, v0.1 release prep
 
 ## Blocked Tasks
 
-- *None* (Note: Milestone 4 full `pgvector` RAG requires PostgreSQL + pgvector via Docker or native Windows Postgres).
+- *None* (Note: Cholec80 85.2 GB full download requires Colab/Kaggle due to laptop disk size; Milestone 4 `pgvector` requires PostgreSQL + pgvector if Docker/Postgres is installed).
 
 ## Future Improvements (Post-v0.1)
 
 - Three.js / React Three Fiber interactive 3D anatomy viewer
 - Learning analytics dashboard with Recharts
-- Google Colab / Kaggle training notebooks for MS-TCN / SurgFormer baselines
+- Train Cholec80 MS-TCN weights in Colab/Kaggle GPU and export to `models/phase/`

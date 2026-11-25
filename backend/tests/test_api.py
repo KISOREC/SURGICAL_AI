@@ -28,9 +28,11 @@ async def test_client():
         test_settings = Settings(
             database_url=f"sqlite+aiosqlite:///{(tmp_path / 'test.db').as_posix()}",
             storage_root=str(tmp_path / "storage"),
+            models_root=str(tmp_path / "models"),
             debug=False,
         )
         test_settings.ensure_storage_dirs()
+        test_settings.models_phase_dir.mkdir(parents=True, exist_ok=True)
 
         engine = create_async_engine(
             test_settings.database_url,
@@ -236,3 +238,135 @@ async def test_ffmpeg_video_processing_frames_thumbnail_and_events(test_client) 
     assert del_video.status_code == 204
     assert not (settings.thumbnails_dir / f"{video_id}.jpg").exists()
     assert not (settings.frames_dir / video_id).exists()
+
+
+@pytest.mark.asyncio
+async def test_phase_recognition_honest_unconfigured_import_and_cpu_inference(
+    test_client,
+) -> None:
+    import json
+    import torch
+    from app.phase_recognition.mstcn import MSTCNPhasePipeline
+
+    client, settings, tmp_path = test_client
+    ffmpeg_bin = resolve_ffmpeg_bin(settings)
+    assert ffmpeg_bin is not None
+
+    # 1. Verify honest checkpoint_required status when models/phase is empty
+    models_res = await client.get("/api/v1/phases/models")
+    assert models_res.status_code == 200
+    overview = models_res.json()
+    assert len(overview["taxonomy"]) == 7
+    assert overview["adapters"][0]["ready"] is False
+    assert overview["adapters"][0]["status"] == "checkpoint_required"
+
+    # Upload and process a synthetic 3s clip
+    sample_mp4 = tmp_path / "phase_test.mp4"
+    gen = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=duration=3:size=320x240:rate=10",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            str(sample_mp4),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert gen.returncode == 0, gen.stderr
+
+    upload_res = await client.post(
+        "/api/v1/videos/upload",
+        data={"title": "Phase Test Video"},
+        files={"file": ("phase_test.mp4", sample_mp4.read_bytes(), "video/mp4")},
+    )
+    assert upload_res.status_code == 201
+    video_id = upload_res.json()["id"]
+
+    proc_res = await client.post(
+        f"/api/v1/videos/{video_id}/process",
+        json={"interval_seconds": 1.0, "max_frames": 10},
+    )
+    assert proc_res.status_code == 200
+
+    # 2. Analyzing without checkpoint must NOT fabricate predictions
+    unready_res = await client.post(f"/api/v1/videos/{video_id}/analyze-phases")
+    assert unready_res.status_code == 200
+    unready_data = unready_res.json()
+    assert unready_data["model_status"] == "checkpoint_required"
+    assert unready_data["segments"] == []
+    assert unready_data["events_created_count"] == 0
+
+    # 3. Importing verified educator/dataset phase annotations works and normalizes labels
+    import_res = await client.post(
+        f"/api/v1/videos/{video_id}/phases/import",
+        json={
+            "segments": [
+                {
+                    "phase_label": "Preparation",
+                    "start_timestamp": 0.0,
+                    "end_timestamp": 1.5,
+                },
+                {
+                    "phase_label": "CalotTriangleDissection",
+                    "start_timestamp": 1.5,
+                    "end_timestamp": 3.0,
+                },
+            ]
+        },
+    )
+    assert import_res.status_code == 200
+    imp_data = import_res.json()
+    assert imp_data["events_created_count"] == 2
+    assert imp_data["segments"][1]["phase_label"] == "calot_triangle_dissection"
+    assert imp_data["segments"][1]["verification_status"] == "verified_annotation"
+
+    # 4. Write a real CPU MS-TCN checkpoint + manifest and run genuine CPU inference
+    labels = [p["id"] for p in overview["taxonomy"]]
+    model = MSTCNPhasePipeline(
+        num_stages=1, num_layers=2, num_f_maps=16, num_classes=len(labels)
+    )
+    ckpt_path = settings.models_phase_dir / "test_mstcn.pt"
+    torch.save({"model_state_dict": model.state_dict()}, ckpt_path)
+    (settings.models_phase_dir / "manifest.json").write_text(
+        json.dumps(
+            {
+                "adapter_name": "mstcn_mobilenetv3_cpu",
+                "model_version": "test-0.1",
+                "checkpoint_file": "test_mstcn.pt",
+                "num_stages": 1,
+                "num_layers": 2,
+                "num_f_maps": 16,
+                "labels": labels,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    ready_overview = await client.get("/api/v1/phases/models")
+    assert ready_overview.status_code == 200
+    assert ready_overview.json()["adapters"][0]["ready"] is True
+
+    infer_res = await client.post(f"/api/v1/videos/{video_id}/analyze-phases")
+    assert infer_res.status_code == 200, infer_res.text
+    infer_data = infer_res.json()
+    assert infer_data["model_status"] == "completed"
+    assert infer_data["device"] == "cpu"
+    assert infer_data["latency_ms"] > 0
+    assert len(infer_data["segments"]) >= 1
+    assert infer_data["segments"][0]["verification_status"] == "unverified"
+    assert 0.0 <= infer_data["segments"][0]["confidence"] <= 1.0
+
+    # Verify both verified_annotation and unverified AI predictions coexist cleanly in events
+    events_res = await client.get(f"/api/v1/videos/{video_id}/events")
+    assert events_res.status_code == 200
+    statuses = {e["verification_status"] for e in events_res.json()["items"]}
+    assert "verified_annotation" in statuses
+    assert "unverified" in statuses

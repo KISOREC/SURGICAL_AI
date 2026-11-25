@@ -36,6 +36,9 @@ Verified `pip freeze` versions:
 - `opencv-python==5.1.0.95` — Computer vision frame/video support
 - `numpy==2.5.5` — Array math for CV/vision pipelines
 - `pillow==13.0.0` — Image dimension inspection and processing
+- `torch==2.15.0+cpu` — CPU-only PyTorch (`--index-url https://download.pytorch.org/whl/cpu`)
+- `torchvision==0.29.2+cpu` — CPU-only TorchVision (`MobileNetV3-Small` backbone & transforms)
+- `filelock==4.2.4`, `fsspec==2026.9.0`, `jinja2==3.1.6`, `mpmath==1.3.0`, `networkx==3.7`, `setuptools==78.1.0`, `sympy==1.14.0` — PyTorch runtime dependencies
 
 ## External Tools (`E:\tools\ffmpeg`)
 
@@ -62,6 +65,5 @@ Verified `npm list --depth=0` versions:
 
 ## Deferred Dependencies (Upcoming Milestones)
 
-- **Milestone 3:** CPU-compatible PyTorch + phase recognition baseline dependencies
 - **Milestone 4:** `faster-whisper`, offline TTS (`pyttsx3` or SAPI), lightweight BGE embeddings
 - **Milestone 5+:** `three`, `@react-three/fiber`, `@react-three/drei`, `recharts`

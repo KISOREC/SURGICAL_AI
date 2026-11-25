@@ -20,6 +20,7 @@ import {
   updateVideoMetadata,
 } from '../lib/api'
 import { useLessonStore } from '../stores/useLessonStore'
+import { PhaseAnalysisPanel } from '../timeline/PhaseAnalysisPanel'
 import { SurgicalTimeline } from '../timeline/SurgicalTimeline'
 import { SurgicalVideoPlayer } from '../video-player/SurgicalVideoPlayer'
 
@@ -171,6 +172,12 @@ export function LessonWorkspacePage() {
           <SurgicalVideoPlayer
             video={video}
             onMetadataDetected={(meta) => metadataMutation.mutate(meta)}
+          />
+
+          <PhaseAnalysisPanel
+            videoId={video.id}
+            durationSeconds={duration || video.duration_seconds || 0}
+            events={eventsData?.items ?? []}
           />
 
           <SurgicalTimeline

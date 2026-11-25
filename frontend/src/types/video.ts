@@ -101,3 +101,52 @@ export interface VideoProcessResponse {
   extracted_frames_count: number;
   events_created_count: number;
 }
+
+export interface PhaseDefinition {
+  id: string;
+  index: number;
+  display_name: string;
+  cholec80_name: string;
+  color: string;
+  educational_summary: string;
+}
+
+export interface PhaseAdapterStatus {
+  adapter_name: string;
+  model_version: string;
+  architecture: string;
+  ready: boolean;
+  status: string;
+  reason: string;
+  procedure_scope: string;
+  supported_phases: string[];
+}
+
+export interface PhaseModelsOverview {
+  adapters: PhaseAdapterStatus[];
+  taxonomy: PhaseDefinition[];
+}
+
+export interface PhaseSegment {
+  phase_label: string;
+  display_name: string;
+  start_timestamp: number;
+  end_timestamp: number;
+  duration_seconds: number;
+  confidence: number | null;
+  frame_count: number | null;
+  uncertainty_flagged: boolean;
+  verification_status: string;
+}
+
+export interface PhaseAnalysisResponse {
+  video_id: string;
+  model_status: string;
+  model_name: string;
+  model_version: string;
+  device: string;
+  latency_ms: number | null;
+  message: string;
+  segments: PhaseSegment[];
+  events_created_count: number;
+}

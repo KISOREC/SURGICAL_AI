@@ -2,6 +2,8 @@ import axios from 'axios'
 import type {
   ExtractedFrameListResponse,
   HealthStatus,
+  PhaseAnalysisResponse,
+  PhaseModelsOverview,
   SurgicalEvent,
   SurgicalEventListResponse,
   VideoLesson,
@@ -130,6 +132,39 @@ export async function createEvent(
 
 export async function deleteEvent(videoId: string, eventId: string): Promise<void> {
   await apiClient.delete(`/api/v1/videos/${videoId}/events/${eventId}`)
+}
+
+export async function fetchPhaseModels(): Promise<PhaseModelsOverview> {
+  const { data } = await apiClient.get<PhaseModelsOverview>('/api/v1/phases/models')
+  return data
+}
+
+export async function analyzeVideoPhases(
+  videoId: string,
+): Promise<PhaseAnalysisResponse> {
+  const { data } = await apiClient.post<PhaseAnalysisResponse>(
+    `/api/v1/videos/${videoId}/analyze-phases`,
+    {},
+    { timeout: 120000 },
+  )
+  return data
+}
+
+export async function importVerifiedPhases(
+  videoId: string,
+  segments: Array<{
+    phase_label: string
+    start_timestamp: number
+    end_timestamp: number
+    source?: string
+    note?: string
+  }>,
+): Promise<PhaseAnalysisResponse> {
+  const { data } = await apiClient.post<PhaseAnalysisResponse>(
+    `/api/v1/videos/${videoId}/phases/import`,
+    { segments, replace_existing: true },
+  )
+  return data
 }
 
 export function formatDuration(seconds: number | null | undefined): string {

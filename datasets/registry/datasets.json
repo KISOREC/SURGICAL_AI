@@ -1,0 +1,76 @@
+{
+  "schema_version": "0.1.0",
+  "datasets": [
+    {
+      "id": "cholec80",
+      "name": "Cholec80",
+      "source_url": "https://github.com/CAMMA-public/TF-Cholec80",
+      "official_portal": "http://camma.u-strasbg.fr/datasets",
+      "license": "CC BY-NC-SA 4.0 (Non-commercial research)",
+      "approximate_size_gb": 85.2,
+      "video_count": 80,
+      "annotation_types": [
+        "frame_level_phase_7_classes_1fps",
+        "tool_presence_7_classes_1fps"
+      ],
+      "phase_taxonomy": [
+        "Preparation",
+        "CalotTriangleDissection",
+        "ClippingCutting",
+        "GallbladderDissection",
+        "GallbladderRetraction",
+        "CleaningCoagulation",
+        "GallbladderPackaging"
+      ],
+      "intended_use": "Phase recognition baseline training on Google Colab/Kaggle GPU; local verification with verified phase files only.",
+      "local_status": "not_downloaded",
+      "storage_warning": "Do not extract full 85.2 GB on 512 GB laptop; E: drive has ~69.9 GB free."
+    },
+    {
+      "id": "cholect50",
+      "name": "CholecT50",
+      "source_url": "https://github.com/CAMMA-public/cholect50",
+      "official_portal": "http://camma.u-strasbg.fr/datasets",
+      "license": "CC BY-NC-SA 4.0 (Non-commercial only)",
+      "approximate_size_gb": null,
+      "video_count": 50,
+      "annotation_types": [
+        "action_triplets_instrument_verb_target",
+        "phase_annotations",
+        "limited_bounding_box_subset"
+      ],
+      "intended_use": "Fine-grained action triplet understanding and educational explanation enrichment.",
+      "local_status": "not_downloaded",
+      "storage_warning": "Requires official CAMMA dataset access request."
+    },
+    {
+      "id": "tmvp_survideo",
+      "name": "TMVP-SurVideo",
+      "source_url": "https://github.com/xmed-lab/SurgFormer",
+      "license": "Check official dataset request terms",
+      "approximate_size_gb": null,
+      "video_count": 57,
+      "annotation_types": [
+        "phase_recognition",
+        "instrument_recognition",
+        "phase_anticipation",
+        "instrument_anticipation"
+      ],
+      "intended_use": "Advanced thoracoscopic mitral valvuloplasty research reference only (outside v0.1 laparoscopic pipeline).",
+      "local_status": "not_downloaded"
+    },
+    {
+      "id": "egosurgery",
+      "name": "EgoSurgery",
+      "source_url": "https://github.com/Fujiry0/EgoSurgery",
+      "license": "Check official terms",
+      "approximate_size_gb": null,
+      "annotation_types": [
+        "egocentric_open_surgery_phases",
+        "tool_and_hand_annotations"
+      ],
+      "intended_use": "Future expansion beyond laparoscopic surgery.",
+      "local_status": "not_downloaded"
+    }
+  ]
+}

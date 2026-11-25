@@ -35,10 +35,12 @@ class Settings(BaseSettings):
 
     database_url: str = f"sqlite+aiosqlite:///{(PROJECT_ROOT / 'storage' / 'surgical_ai.db').as_posix()}"
     storage_root: str = str(PROJECT_ROOT / "storage")
+    models_root: str = str(PROJECT_ROOT / "models")
     max_upload_size_mb: int = 1024
     allowed_video_extensions: tuple[str, ...] = (".mp4", ".mov")
     ffmpeg_path: str | None = None
     ffprobe_path: str | None = None
+    phase_confidence_threshold: float = 0.60
 
     @property
     def storage_path(self) -> Path:
@@ -46,6 +48,17 @@ class Settings(BaseSettings):
         if not path.is_absolute():
             path = (PROJECT_ROOT / path).resolve()
         return path
+
+    @property
+    def models_path(self) -> Path:
+        path = Path(self.models_root)
+        if not path.is_absolute():
+            path = (PROJECT_ROOT / path).resolve()
+        return path
+
+    @property
+    def models_phase_dir(self) -> Path:
+        return self.models_path / "phase"
 
     @property
     def videos_dir(self) -> Path:
