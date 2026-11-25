@@ -39,3 +39,8 @@
 - **Date:** 2026-11-26
 - **Decision:** Separate `curriculum_guided` narration segments (`is_video_timestamped=False`, `timestamp=0.0`) from `video_grounded` segments (`is_video_timestamped=True`), and replace generic `"Visually Observed"` Q&A output with four distinct evidence fields (`frame_extracted`, `frame_inspected`, `ai_predictions`, `educator_verified`).
 - **Reason:** Milestone 5.1 audit identified that evenly spacing 7 curriculum stages across video duration could mislead learners into treating curriculum order as detected surgical phase boundaries, and that frame extraction alone does not constitute visual inspection.
+
+## DEC-009: Non-Blocking Drop-When-Busy Live Simulation Pipeline & Local Browser Capture
+- **Date:** 2026-11-26
+- **Decision:** Keep all webcam `MediaDevices` and optional `MediaRecorder` access strictly inside the local browser UI, decouple the `<video>` preview from a low-FPS (1–3 FPS default, capped 5 FPS) offscreen `<canvas>` sampler with both frontend `inFlightRef` gating and backend per-session `asyncio.Lock` `drop_when_busy_keep_latest` backpressure (`MAX_RETAINED_FRAMES_PER_SESSION=120`), and restrict `OpenCVArucoTracker` (`DICT_4X4_50`) to uncalibrated 2D normalized coordinates while leaving `CheckpointInstrumentAdapter` in `checkpoint_required` state.
+- **Reason:** Prevents backend inference/I/O latency or unbounded frame queues from stuttering live camera previews on CPU-only laptops, enforces privacy-first local capture with explicit recording consent, avoids claiming unvalidated surgical instrument detection or 3D pose estimation, and enables optional `.webm`/`.mp4` session recordings to transcode cleanly into the existing FFmpeg lesson library for replay.

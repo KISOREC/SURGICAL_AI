@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Activity, AlertTriangle, Stethoscope } from 'lucide-react'
+import { Activity, AlertTriangle, Camera, Film, Stethoscope } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { fetchHealth } from '../lib/api'
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -22,20 +22,52 @@ export function Layout({ children }: { children: ReactNode }) {
       </div>
 
       <header className="border-b border-slate-800 bg-slate-900/70 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="rounded-lg bg-cyan-500/15 p-2 text-cyan-400">
-              <Stethoscope className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="text-base font-bold tracking-tight text-white">
-                Surgical AI
-              </span>
-              <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300">
-                v0.1
-              </span>
-            </div>
-          </Link>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-5">
+            <Link to="/" className="flex items-center gap-2.5">
+              <div className="rounded-lg bg-cyan-500/15 p-2 text-cyan-400">
+                <Stethoscope className="h-5 w-5" />
+              </div>
+              <div>
+                <span className="text-base font-bold tracking-tight text-white">
+                  Surgical AI
+                </span>
+                <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300">
+                  v0.1
+                </span>
+              </div>
+            </Link>
+
+            <nav className="flex items-center gap-1.5 text-xs font-medium">
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition ${
+                    isActive
+                      ? 'bg-cyan-500/15 text-cyan-300'
+                      : 'text-slate-400 hover:text-white'
+                  }`
+                }
+              >
+                <Film className="h-3.5 w-3.5" />
+                Lesson Library
+              </NavLink>
+              <NavLink
+                to="/simulation"
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition ${
+                    isActive
+                      ? 'bg-cyan-500/15 text-cyan-300'
+                      : 'text-slate-400 hover:text-white'
+                  }`
+                }
+              >
+                <Camera className="h-3.5 w-3.5" />
+                Live Simulation
+              </NavLink>
+            </nav>
+          </div>
 
           <div className="flex items-center gap-3 text-xs">
             <span

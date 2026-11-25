@@ -16,6 +16,15 @@ import type {
   VideoMetadataUpdate,
   VideoProcessResponse,
 } from '../types/video'
+import type {
+  SimulationEvent,
+  SimulationFrameIngestResponse,
+  SimulationQuestionResponse,
+  SimulationRecordingUploadResponse,
+  SimulationSession,
+  SimulationSessionDetail,
+  SimulationStatusOverview,
+} from '../types/simulation'
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? ''
 
@@ -237,6 +246,109 @@ export async function deleteAnnotation(
   annotationId: string,
 ): Promise<void> {
   await apiClient.delete(`/api/v1/videos/${videoId}/annotations/${annotationId}`)
+}
+
+export async function fetchSimulationStatus(): Promise<SimulationStatusOverview> {
+  const { data } = await apiClient.get<SimulationStatusOverview>('/api/v1/simulation/status')
+  return data
+}
+
+export async function fetchSimulationSessions(): Promise<SimulationSession[]> {
+  const { data } = await apiClient.get<SimulationSession[]>('/api/v1/simulation/sessions')
+  return data
+}
+
+export async function createSimulationSession(payload: {
+  title: string
+  procedure_type: string
+  camera_label?: string
+  sampling_fps: number
+  aruco_enabled: boolean
+  notes?: string
+}): Promise<SimulationSession> {
+  const { data } = await apiClient.post<SimulationSession>(
+    '/api/v1/simulation/sessions',
+    payload,
+  )
+  return data
+}
+
+export async function fetchSimulationSessionDetail(
+  sessionId: string,
+): Promise<SimulationSessionDetail> {
+  const { data } = await apiClient.get<SimulationSessionDetail>(
+    `/api/v1/simulation/sessions/${sessionId}`,
+  )
+  return data
+}
+
+export async function transitionSimulationSession(
+  sessionId: string,
+  action: 'start' | 'pause' | 'resume' | 'stop',
+): Promise<SimulationSession> {
+  const { data } = await apiClient.post<SimulationSession>(
+    `/api/v1/simulation/sessions/${sessionId}/${action}`,
+  )
+  return data
+}
+
+export async function ingestSimulationFrame(
+  sessionId: string,
+  blob: Blob,
+  timestampSeconds: number,
+  clientDroppedDelta: number,
+): Promise<SimulationFrameIngestResponse> {
+  const formData = new FormData()
+  formData.append('file', blob, 'frame.jpg')
+  formData.append('timestamp_seconds', String(timestampSeconds))
+  formData.append('client_dropped_delta', String(clientDroppedDelta))
+  const { data } = await apiClient.post<SimulationFrameIngestResponse>(
+    `/api/v1/simulation/sessions/${sessionId}/frames`,
+    formData,
+    { timeout: 15000 },
+  )
+  return data
+}
+
+export async function createSimulationNote(
+  sessionId: string,
+  payload: { timestamp: number; title?: string; note: string },
+): Promise<SimulationEvent> {
+  const { data } = await apiClient.post<SimulationEvent>(
+    `/api/v1/simulation/sessions/${sessionId}/events`,
+    payload,
+  )
+  return data
+}
+
+export async function askSimulationInstructor(
+  sessionId: string,
+  payload: { question: string; timestamp: number; use_ollama?: boolean },
+): Promise<SimulationQuestionResponse> {
+  const { data } = await apiClient.post<SimulationQuestionResponse>(
+    `/api/v1/simulation/sessions/${sessionId}/ask`,
+    payload,
+  )
+  return data
+}
+
+export async function uploadSimulationRecording(
+  sessionId: string,
+  blob: Blob,
+  filename: string,
+): Promise<SimulationRecordingUploadResponse> {
+  const formData = new FormData()
+  formData.append('file', blob, filename)
+  const { data } = await apiClient.post<SimulationRecordingUploadResponse>(
+    `/api/v1/simulation/sessions/${sessionId}/recording`,
+    formData,
+    { timeout: 180000 },
+  )
+  return data
+}
+
+export async function deleteSimulationSession(sessionId: string): Promise<void> {
+  await apiClient.delete(`/api/v1/simulation/sessions/${sessionId}`)
 }
 
 export function formatDuration(seconds: number | null | undefined): string {

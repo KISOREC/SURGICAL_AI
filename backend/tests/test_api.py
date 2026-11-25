@@ -590,6 +590,175 @@ async def test_curriculum_guided_mode_and_tts_failure_retains_lesson(test_client
 
 
 @pytest.mark.asyncio
+async def test_live_simulation_lifecycle_aruco_backpressure_qa_and_recording(
+    test_client,
+) -> None:
+    import asyncio
+    import cv2
+    import numpy as np
+
+    client, settings, tmp_path = test_client
+    ffmpeg_bin = resolve_ffmpeg_bin(settings)
+    assert ffmpeg_bin is not None
+
+    # 1. Status endpoint reports honest instrument checkpoint_required + ArUco available
+    st_res = await client.get("/api/v1/simulation/status")
+    assert st_res.status_code == 200
+    st = st_res.json()
+    assert st["instrument_adapter"]["status"] == "checkpoint_required"
+    assert st["instrument_adapter"]["ready"] is False
+    assert st["aruco_available"] is True
+
+    # 2. Create & transition session: created -> active -> paused -> active (stays incomplete until stop)
+    create_res = await client.post(
+        "/api/v1/simulation/sessions",
+        json={
+            "title": "Box Trainer Session 01",
+            "procedure_type": "laparoscopic_cholecystectomy",
+            "camera_label": "Simulated Endoscope Cam",
+            "sampling_fps": 2.0,
+            "aruco_enabled": True,
+        },
+    )
+    assert create_res.status_code == 201
+    session = create_res.json()
+    sid = session["id"]
+    assert session["status"] == "created"
+
+    start_res = await client.post(f"/api/v1/simulation/sessions/{sid}/start")
+    assert start_res.status_code == 200
+    assert start_res.json()["status"] == "active"
+
+    pause_res = await client.post(f"/api/v1/simulation/sessions/{sid}/pause")
+    assert pause_res.status_code == 200
+    assert pause_res.json()["status"] == "paused"
+
+    # Frame arriving while paused must be dropped cleanly
+    blank = np.full((240, 320, 3), 255, dtype=np.uint8)
+    ok_enc, buf = cv2.imencode(".jpg", blank)
+    assert ok_enc
+    paused_frame = await client.post(
+        f"/api/v1/simulation/sessions/{sid}/frames",
+        data={"timestamp_seconds": "1.0"},
+        files={"file": ("paused.jpg", buf.tobytes(), "image/jpeg")},
+    )
+    assert paused_frame.status_code == 200
+    assert paused_frame.json()["dropped"] is True
+
+    resume_res = await client.post(f"/api/v1/simulation/sessions/{sid}/resume")
+    assert resume_res.status_code == 200
+    assert resume_res.json()["status"] == "active"
+
+    # 3. Synthesize an image containing a real OpenCV ArUco marker ID 7 and verify 2D detection
+    canvas = np.full((320, 320, 3), 255, dtype=np.uint8)
+    aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+    marker_gray = cv2.aruco.generateImageMarker(aruco_dict, 7, 160)
+    marker_bgr = cv2.cvtColor(marker_gray, cv2.COLOR_GRAY2BGR)
+    canvas[80:240, 80:240] = marker_bgr
+    ok_m, m_buf = cv2.imencode(".jpg", canvas)
+    assert ok_m
+
+    aruco_res = await client.post(
+        f"/api/v1/simulation/sessions/{sid}/frames",
+        data={"timestamp_seconds": "2.5", "client_dropped_delta": "1"},
+        files={"file": ("aruco.jpg", m_buf.tobytes(), "image/jpeg")},
+    )
+    assert aruco_res.status_code == 200, aruco_res.text
+    adata = aruco_res.json()
+    assert adata["accepted"] is True
+    assert adata["dropped"] is False
+    assert adata["frame"]["aruco_markers"][0]["marker_id"] == 7
+    assert adata["frame"]["aruco_markers"][0]["calibrated_3d_pose"] is False
+    assert adata["frame"]["instrument_status"] == "checkpoint_required"
+    assert adata["session"]["frames_dropped_count"] >= 2  # 1 paused + 1 client delta
+
+    # Frame image serving works
+    img_res = await client.get(adata["frame"]["image_url"])
+    assert img_res.status_code == 200
+    assert img_res.headers["content-type"].startswith("image/jpeg")
+
+    # 4. Concurrent slow frame + second frame verifies non-blocking backpressure drop
+    r_slow, r_busy = await asyncio.gather(
+        client.post(
+            f"/api/v1/simulation/sessions/{sid}/frames?simulate_slow_ms=350",
+            data={"timestamp_seconds": "3.0"},
+            files={"file": ("slow.jpg", m_buf.tobytes(), "image/jpeg")},
+        ),
+        client.post(
+            f"/api/v1/simulation/sessions/{sid}/frames",
+            data={"timestamp_seconds": "3.2"},
+            files={"file": ("fast.jpg", m_buf.tobytes(), "image/jpeg")},
+        ),
+    )
+    statuses = {(r_slow.json()["accepted"], r_slow.json()["dropped"]), (r_busy.json()["accepted"], r_busy.json()["dropped"])}
+    assert (True, False) in statuses
+    assert (False, True) in statuses
+
+    # 5. Live study note + curriculum-separated Q&A
+    note_res = await client.post(
+        f"/api/v1/simulation/sessions/{sid}/events",
+        json={"timestamp": 3.5, "title": "Grasper Positioning", "note": "Practicing triangulation"},
+    )
+    assert note_res.status_code == 201
+
+    qa_res = await client.post(
+        f"/api/v1/simulation/sessions/{sid}/ask",
+        json={"question": "What is the Critical View of Safety?", "timestamp": 3.5, "use_ollama": False},
+    )
+    assert qa_res.status_code == 200
+    qa = qa_res.json()
+    assert len(qa["frame_captured"]) >= 1
+    assert len(qa["references"]) >= 1
+
+    # 6. Stop session -> status becomes completed; cannot restart completed session
+    stop_res = await client.post(f"/api/v1/simulation/sessions/{sid}/stop")
+    assert stop_res.status_code == 200
+    assert stop_res.json()["status"] == "completed"
+
+    restart_res = await client.post(f"/api/v1/simulation/sessions/{sid}/start")
+    assert restart_res.status_code == 400
+
+    # 7. Upload optional simulation recording -> creates Video lesson & transfers notes
+    sim_mp4 = tmp_path / "sim_recording.mp4"
+    subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=duration=2:size=320x240:rate=10",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            str(sim_mp4),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    rec_res = await client.post(
+        f"/api/v1/simulation/sessions/{sid}/recording",
+        files={"file": ("sim_recording.mp4", sim_mp4.read_bytes(), "video/mp4")},
+    )
+    assert rec_res.status_code == 201, rec_res.text
+    rec = rec_res.json()
+    video_id = rec["video_id"]
+    assert rec["session"]["recorded_video_id"] == video_id
+
+    # Verify video playback stream & transferred study note work in Lesson pipeline
+    stream_res = await client.get(f"/api/v1/videos/{video_id}/stream")
+    assert stream_res.status_code == 200
+    vid_events = await client.get(f"/api/v1/videos/{video_id}/events")
+    assert any(e["verification_status"] == "user_note" for e in vid_events.json()["items"])
+
+    # Cleanup
+    assert (await client.delete(f"/api/v1/simulation/sessions/{sid}")).status_code == 204
+    assert not (settings.frames_dir / f"sim_{sid}").exists()
+    assert (await client.delete(f"/api/v1/videos/{video_id}")).status_code == 204
+
+
+@pytest.mark.asyncio
 async def test_visual_annotations_validation_and_sync_callouts(test_client) -> None:
     client, _settings, _tmp_path = test_client
 

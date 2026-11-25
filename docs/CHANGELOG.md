@@ -4,6 +4,48 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-milestone6] — Milestone 6: Live Simulation Environment
+
+Date: 2026-11-26
+Version: 0.1.0
+Feature: Milestone 6 Live Simulation (Webcam Interface, Session Lifecycle, Decoupled Low-FPS Pipeline, 4-Part Evidence, Curriculum-Guided Live Instructor, MediaRecorder Replay Handoff, Experimental 2D ArUco Interface)
+Files created:
+- `backend/app/models/simulation.py`
+- `backend/app/schemas/simulation.py`
+- `backend/app/surgical_vision/instrument_adapter.py`, `backend/app/surgical_vision/aruco_tracker.py`
+- `backend/app/services/simulation_service.py`
+- `backend/app/api/v1/simulation.py`
+- `frontend/src/types/simulation.ts`
+- `frontend/src/simulation/SimulationInstructorPanel.tsx`
+- `frontend/src/pages/LiveSimulationPage.tsx`
+- `docs/SIMULATION_ARUCO_GUIDE.md`
+Files modified:
+- `backend/app/database/session.py`, `backend/app/api/v1/router.py`, `backend/tests/test_api.py`
+- `frontend/src/lib/api.ts`, `frontend/src/components/Layout.tsx`, `frontend/src/App.tsx`
+- `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/KNOWN_ISSUES.md`, `docs/TASKS.md`, `docs/CHANGELOG.md`, `docs/AI_HANDOFF.md`
+Changes made:
+- Added persistent `SimulationSession`, `SimulationFrame`, and `SimulationEvent` SQLAlchemy ORM tables and full lifecycle APIs (`/api/v1/simulation/status`, `/sessions`, `/start`, `/pause`, `/resume`, `/stop`, `/frames`, `/frames/{fid}/image`, `/events`, `/ask`, `/recording`, `DELETE`).
+- Added decoupled low-FPS frame ingestion pipeline with per-session non-blocking `asyncio.Lock` backpressure (`drop_when_busy_keep_latest`), paused-state drops, and bounded retention (`MAX_RETAINED_FRAMES_PER_SESSION = 120`).
+- Added replaceable `CheckpointInstrumentAdapter` (`checkpoint_required` guard when `models/instruments/manifest.json` is absent) and `OpenCVArucoTracker` (`cv2.aruco.DICT_4X4_50`, normalized `[0..1]` 2D corners/center, `calibrated_3d_pose=False`) plus calibration documentation (`docs/SIMULATION_ARUCO_GUIDE.md`).
+- Reused 4-part evidence reporting (`frame_captured`, `frame_inspected`, `ai_predictions`, `educator_verified`) across session details and live Q&A.
+- Built `LiveSimulationPage` (MediaDevices permission/enumeration/selection/stop, FPS selector, 2D ArUco SVG overlay, elapsed timer, explicit-consent `MediaRecorder` local capture + FFmpeg transcode handoff into `Video` replay) and `SimulationInstructorPanel` (non-vision 7-stage curriculum reference, Web Speech controls, timestamped study notes, live Q&A).
+Dependencies added or removed: None (`opencv-python==5.1.0.95` already includes `cv2.aruco`).
+Reason for modification: Complete Milestone 6 local webcam/box-simulator training environment with honest AI boundaries and post-session video review integration.
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v`
+- `npm --prefix E:\Surgical-AI\frontend run build`
+- Live HTTP smoke script against `http://127.0.0.1:5173` verifying Milestone 5.1 regression (`8d0d2a9f-164c-4260-a193-4c8ae90301a4`), `checkpoint_required`, ArUco ID 7 detection, concurrent `simulate_slow_ms=350` backpressure drop, study note + Q&A, `.webm` FFmpeg transcode handoff (`201 Created` + playable `200`/`206` stream), and clean deletion.
+- Headless browser UI verification via `browser` subagent on `/simulation`, `/`, and `/lessons/8d0d2a9f-164c-4260-a193-4c8ae90301a4`.
+Test results:
+- `pytest`: 9 passed in 29.24s.
+- `npm run build`: `tsc -b && vite build` succeeded in 7.27s (`dist/assets/index-DB_zLj2B.js`, `401.33 kB`).
+- Live HTTP smoke script: Exit 0 (`M5_REGRESSION_OK`, `SIM_STATUS_OK`, `ARUCO_OK`, `BACKPRESSURE_OK`, `STUDY_NOTE_AND_QA_OK`, `RECORDING_HANDOFF_OK`, `CLEANUP_OK`).
+- Browser audit: Navigation tabs, safety banner, camera device list/start/stop (`I2404` virtual camera), session create/start/pause/resume/stop, elapsed timer, Study Note + Q&A + 4-part evidence labels, reload persistence, delete (`204`), and 60/60 Milestone 5.1 frame thumbnails all passed with zero console/page errors.
+Known issues:
+- See `docs/KNOWN_ISSUES.md` (no trained `models/phase` or `models/instruments` checkpoints; ArUco 2D-only without calibration; standard `<video>` range abort log in Chromium).
+
+---
+
 ## [0.1.0-milestone5.1] — Milestone 5.1: Reliability, Evidence Validation & Educational Quality Audit
 
 Date: 2026-11-26
