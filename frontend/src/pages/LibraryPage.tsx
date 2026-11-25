@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Calendar, Film, PlayCircle, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -13,6 +14,7 @@ import {
 export function LibraryPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({})
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['videos'],
@@ -78,10 +80,13 @@ export function LibraryPage() {
               >
                 <div>
                   <div className="relative aspect-video bg-slate-950">
-                    {video.thumbnail_url ? (
+                    {video.thumbnail_url && !failedThumbs[video.id] ? (
                       <img
                         src={resolveMediaUrl(video.thumbnail_url)}
                         alt={video.title}
+                        onError={() =>
+                          setFailedThumbs((prev) => ({ ...prev, [video.id]: true }))
+                        }
                         className="h-full w-full object-cover"
                       />
                     ) : (

@@ -3,7 +3,9 @@ import { useMutation } from '@tanstack/react-query'
 import {
   AlertTriangle,
   BookOpen,
+  CheckCircle2,
   Eye,
+  Film,
   HelpCircle,
   MessageSquare,
   Send,
@@ -15,8 +17,9 @@ import type { StudentQuestionResponse } from '../types/video'
 
 const QUICK_PROMPTS = [
   'What is the Critical View of Safety?',
-  'What are the boundaries of Calot triangle?',
-  'Which laparoscopic instruments are commonly used here?',
+  'Explain hepatocystic vs Calot triangle anatomy',
+  'Which laparoscopic instruments are used here?',
+  'What is the difference between observed events and curriculum knowledge?',
 ]
 
 export function StudentQAPanel({ videoId }: { videoId: string }) {
@@ -63,7 +66,7 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
               setQuestion(prompt)
               askMutation.mutate(prompt)
             }}
-            className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-200"
+            className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-left text-[11px] text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-200"
           >
             {prompt}
           </button>
@@ -88,18 +91,36 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
         </button>
       </form>
 
+      {askMutation.isError && (
+        <p className="rounded border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-300">
+          Failed to submit question. Verify the backend API is running.
+        </p>
+      )}
+
       {answer && (
         <div className="space-y-3 rounded-lg border border-slate-800 bg-slate-950/80 p-3 text-xs">
           <p className="leading-relaxed text-slate-100">{answer.answer_summary}</p>
 
           <div className="space-y-2 border-t border-slate-800 pt-2 text-[11px]">
             <div>
-              <p className="flex items-center gap-1 font-semibold text-emerald-300">
-                <Eye className="h-3 w-3" />
-                Visually Observed
+              <p className="flex items-center gap-1 font-semibold text-slate-200">
+                <Film className="h-3 w-3 text-slate-400" />
+                Frame Extracted
               </p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-300">
-                {answer.visually_observed.map((item, idx) => (
+                {answer.frame_extracted.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="flex items-center gap-1 font-semibold text-teal-300">
+                <Eye className="h-3 w-3" />
+                Frame Inspected
+              </p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-300">
+                {answer.frame_inspected.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
               </ul>
@@ -108,7 +129,7 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
             <div>
               <p className="flex items-center gap-1 font-semibold text-cyan-300">
                 <Sparkles className="h-3 w-3" />
-                AI Predictions
+                AI Prediction
               </p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-300">
                 {answer.ai_predictions.map((item, idx) => (
@@ -118,16 +139,30 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
             </div>
 
             <div>
-              <p className="flex items-center gap-1 font-semibold text-indigo-300">
-                <BookOpen className="h-3 w-3" />
-                Established Medical Knowledge (Cited)
+              <p className="flex items-center gap-1 font-semibold text-emerald-300">
+                <CheckCircle2 className="h-3 w-3" />
+                Educator Verified
               </p>
-              <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-300">
-                {answer.established_medical_knowledge.map((item, idx) => (
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-300">
+                {answer.educator_verified.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
               </ul>
             </div>
+
+            {answer.established_medical_knowledge.length > 0 && (
+              <div>
+                <p className="flex items-center gap-1 font-semibold text-indigo-300">
+                  <BookOpen className="h-3 w-3" />
+                  Established Medical Knowledge (Cited)
+                </p>
+                <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-300">
+                  {answer.established_medical_knowledge.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div>
               <p className="flex items-center gap-1 font-semibold text-amber-300">

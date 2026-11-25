@@ -62,6 +62,15 @@ async def init_db() -> None:
             for col_name, ddl in migrations.items():
                 if col_name not in existing_cols:
                     await conn.execute(text(ddl))
+            nar_cols_result = await conn.execute(text("PRAGMA table_info(narration_segments)"))
+            existing_nar_cols = {row[1] for row in nar_cols_result.fetchall()}
+            nar_migrations = {
+                "teaching_mode": "ALTER TABLE narration_segments ADD COLUMN teaching_mode VARCHAR(40) NOT NULL DEFAULT 'curriculum_guided'",
+                "is_video_timestamped": "ALTER TABLE narration_segments ADD COLUMN is_video_timestamped BOOLEAN NOT NULL DEFAULT 0",
+            }
+            for col_name, ddl in nar_migrations.items():
+                if col_name not in existing_nar_cols:
+                    await conn.execute(text(ddl))
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:

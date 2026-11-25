@@ -30,6 +30,7 @@ export function SurgicalTimeline({
   const [noteTitle, setNoteTitle] = useState('')
   const [noteText, setNoteText] = useState('')
   const [showSampleEvents, setShowSampleEvents] = useState(false)
+  const [failedFrameIds, setFailedFrameIds] = useState<Record<string, boolean>>({})
 
   const addNoteMutation = useMutation({
     mutationFn: () =>
@@ -70,6 +71,11 @@ export function SurgicalTimeline({
     ? events
     : events.filter((ev) => ev.event_type !== 'frame_sample')
 
+  const ingestionCount = events.filter((e) => e.event_type === 'video_ingestion').length
+  const sampleCount = events.filter((e) => e.event_type === 'frame_sample').length
+  const noteCount = events.filter((e) => e.verification_status === 'user_note').length
+  const phaseCount = events.filter((e) => e.event_type === 'phase_prediction').length
+
   const playheadPercent = Math.min(
     100,
     Math.max(0, (currentTime / effectiveDuration) * 100),
@@ -83,10 +89,15 @@ export function SurgicalTimeline({
           Timestamped Video Timeline
         </h2>
 
-        <div className="flex items-center gap-3 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
           <span>{frames.length} extracted frames</span>
           <span>•</span>
-          <span>{events.length} stored events</span>
+          <span>
+            {events.length} stored events ({ingestionCount} ingestion, {sampleCount}{' '}
+            samples
+            {phaseCount > 0 ? `, ${phaseCount} phases` : ''}
+            {noteCount > 0 ? `, ${noteCount} notes` : ''})
+          </span>
         </div>
       </div>
 
@@ -168,12 +179,22 @@ export function SurgicalTimeline({
                       : 'border-slate-800 hover:border-slate-600'
                   }`}
                 >
-                  <img
-                    src={resolveMediaUrl(frame.image_url)}
-                    alt={`Frame at ${formatDuration(frame.timestamp_seconds)}`}
-                    loading="lazy"
-                    className="h-16 w-28 bg-black object-cover"
-                  />
+                  {failedFrameIds[frame.id] ? (
+                    <div className="flex h-16 w-28 flex-col items-center justify-center bg-slate-950 text-[10px] text-slate-500">
+                      <Film className="mb-0.5 h-4 w-4 text-slate-600" />
+                      <span>Frame unavailable</span>
+                    </div>
+                  ) : (
+                    <img
+                      src={resolveMediaUrl(frame.image_url)}
+                      alt={`Frame at ${formatDuration(frame.timestamp_seconds)}`}
+                      loading="lazy"
+                      onError={() =>
+                        setFailedFrameIds((prev) => ({ ...prev, [frame.id]: true }))
+                      }
+                      className="h-16 w-28 bg-black object-cover"
+                    />
+                  )}
                   <div className="bg-slate-950 px-2 py-1 font-mono text-[10px] text-slate-300 group-hover:text-cyan-300">
                     {formatDuration(frame.timestamp_seconds)} ({frame.timestamp_seconds.toFixed(1)}s)
                   </div>

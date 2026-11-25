@@ -60,6 +60,8 @@ class NarrationSegmentRead(BaseModel):
     video_id: str
     order_index: int
     segment_type: str
+    teaching_mode: str = "curriculum_guided"
+    is_video_timestamped: bool = False
     phase_id: Optional[str] = None
     timestamp: float
     duration_seconds: Optional[float] = None
@@ -92,9 +94,11 @@ class LessonGenerateRequest(BaseModel):
 class LessonOverviewResponse(BaseModel):
     video_id: str
     procedure_type: str
+    teaching_mode: str = "curriculum_guided"
     llm_provider: str
     tts_engine: Optional[str] = None
     audio_generated_count: int = 0
+    tts_error: Optional[str] = None
     segments: list[NarrationSegmentRead] = Field(default_factory=list)
     questions: list[SelfCheckQuestion] = Field(default_factory=list)
     references: list[dict[str, Any]] = Field(default_factory=list)
@@ -112,8 +116,10 @@ class StudentQuestionResponse(BaseModel):
     timestamp: float
     question: str
     answer_summary: str
-    visually_observed: list[str]
+    frame_extracted: list[str]
+    frame_inspected: list[str]
     ai_predictions: list[str]
+    educator_verified: list[str]
     established_medical_knowledge: list[str]
     uncertain_or_unverified: list[str]
     references: list[dict[str, Any]] = Field(default_factory=list)

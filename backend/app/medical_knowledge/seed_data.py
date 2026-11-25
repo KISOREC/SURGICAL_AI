@@ -7,6 +7,28 @@ No copyrighted textbook passages are ingested.
 
 SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
     {
+        "slug": "safety-evidence-vs-curriculum",
+        "category": "educational_safety_principles",
+        "procedure_type": "laparoscopic_cholecystectomy",
+        "phase_id": None,
+        "title": "Distinguishing Observed Video Events from Educational Curriculum Knowledge",
+        "source_title": "Surgical AI Educational Evidence & Uncertainty Standard",
+        "author": "Surgical AI Curriculum Framework",
+        "publication_or_edition": "v0.1 Evidence Rubric",
+        "url_or_identifier": "https://www.sages.org/safe-cholecystectomy-program/",
+        "page_or_section": "Evidence Verification Categories",
+        "license": "CC BY-SA 4.0 (Original Educational Standard)",
+        "content": (
+            "Surgical AI separates video evidence from general curriculum knowledge: "
+            "(1) Frame Extracted only confirms an image was sampled at a timestamp; "
+            "(2) Frame Inspected means a visual model actually processed that frame; "
+            "(3) AI Prediction indicates unverified model output with confidence; "
+            "(4) Educator Verified marks human-reviewed observations or annotations. "
+            "Curriculum knowledge teaches general anatomy, instruments, and the seven standard stages "
+            "of laparoscopic cholecystectomy and must never be mistaken for observed events in a specific video."
+        ),
+    },
+    {
         "slug": "safety-simulation-ppe-checklist",
         "category": "educational_safety_principles",
         "procedure_type": "laparoscopic_cholecystectomy",
@@ -31,7 +53,7 @@ SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
         "category": "anatomy",
         "procedure_type": "laparoscopic_cholecystectomy",
         "phase_id": "calot_triangle_dissection",
-        "title": "Hepatocystic (Calot) Triangle and Extrahepatic Biliary Anatomy",
+        "title": "Hepatocystic Triangle vs. Calot's Triangle and Extrahepatic Biliary Anatomy",
         "source_title": "SAGES Safe Cholecystectomy Program — Critical View of Safety Educational Guide",
         "author": "Society of American Gastrointestinal and Endoscopic Surgeons (SAGES)",
         "publication_or_edition": "SAGES Safe Cholecystectomy Module",
@@ -39,11 +61,14 @@ SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
         "page_or_section": "Anatomical Landmarks & Critical View of Safety",
         "license": "Open Educational Clinical Reference (Attribution)",
         "content": (
-            "The hepatocystic triangle (commonly referred to clinically as Calot's triangle) is bounded "
-            "by the inferior surface of the liver superiorly, the cystic duct inferiorly/laterally, and "
-            "the common hepatic duct medially. Within or crossing this space lies the cystic artery. "
-            "Understanding the spatial relationship between the cystic duct, cystic artery, common hepatic "
-            "duct, common bile duct, and Rouviere's sulcus is foundational before any structure is clipped or divided."
+            "In modern surgical anatomy, the hepatocystic triangle is bounded superiorly by the inferior "
+            "surface of the liver, laterally/inferiorly by the cystic duct, and medially by the common "
+            "hepatic duct. Historically, Calot's original 1891 triangle was defined with the cystic artery "
+            "as its superior border rather than the inferior liver surface, though clinically the terms are "
+            "often used interchangeably. Within or crossing the hepatocystic triangle lies the cystic artery "
+            "(and occasionally aberrant right hepatic arteries or bile ducts). Understanding the relationships "
+            "among the cystic duct, cystic artery, common hepatic duct, common bile duct, cystic plate, and "
+            "Rouviere's sulcus is foundational before any tubular structure is clipped or divided."
         ),
     },
     {
@@ -103,7 +128,8 @@ SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
             "into the peritoneal cavity to create working visualization space), Trocar (cannula providing port "
             "access for laparoscope and instruments), Cystic plate (fibrous liver bed layer underlying the "
             "gallbladder), Rouviere's sulcus (fissure on the liver right lobe indicating the plane above the "
-            "common bile duct), and Hemostasis (control of bleeding via mechanical clipping or energy)."
+            "common bile duct), Infundibulum / Hartmann's pouch (tapered gallbladder neck region leading to "
+            "the cystic duct), and Hemostasis (control of bleeding via mechanical clipping or energy)."
         ),
     },
     {
@@ -140,10 +166,12 @@ SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
         "page_or_section": "Phase 1 — Preparation",
         "license": "CC BY-NC-SA 4.0 (Taxonomy Reference)",
         "content": (
-            "What happens: Establishment of laparoscopic visualization, inspection of the right upper quadrant, "
-            "adhesiolysis if needed, and cephalad retraction of the gallbladder fundus to expose the "
-            "infundibulum and hepatoduodenal ligament. Why it matters: Proper exposure places the cystic duct "
-            "perpendicular to the common bile duct rather than parallel, reducing anatomical distortion."
+            "What happens: Establishment of pneumoperitoneum, trocar inspection, right upper quadrant survey, "
+            "adhesiolysis if needed, and cephalad retraction of the gallbladder fundus. Relevant anatomy: "
+            "gallbladder fundus, liver inferior margin, duodenum, and hepatoduodenal ligament. Relevant "
+            "instruments: laparoscope, atraumatic grasper, and scissors or hook if adhesions are present. "
+            "Why it matters: Proper lateral-inferior infundibular traction places the cystic duct perpendicular "
+            "to the common bile duct rather than parallel, reducing anatomical distortion."
         ),
     },
     {
@@ -159,10 +187,12 @@ SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
         "page_or_section": "Phase 2 — CalotTriangleDissection",
         "license": "Attribution Educational Reference",
         "content": (
-            "What happens: Peritoneal incision and blunt/hook dissection around the gallbladder infundibulum "
-            "to clear fibrofatty tissue within the hepatocystic triangle and expose the cystic duct and "
-            "cystic artery. Why it matters: This is the critical anatomical identification stage where "
-            "students learn how the Critical View of Safety distinguishes cystic structures from the common bile duct."
+            "What happens: Peritoneal scoring and careful dissection around the gallbladder infundibulum to "
+            "clear fibrofatty tissue within the hepatocystic triangle and expose the cystic duct and cystic "
+            "artery. Relevant anatomy: hepatocystic triangle, cystic duct, cystic artery, common hepatic duct, "
+            "common bile duct, cystic plate, and Rouviere's sulcus. Relevant instruments: atraumatic grasper, "
+            "Maryland dissector, and monopolar L-hook. Why it matters: Achieving the Critical View of Safety "
+            "during this stage prevents misidentifying the common bile duct as the cystic duct."
         ),
     },
     {
@@ -179,8 +209,11 @@ SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
         "license": "CC BY-NC-SA 4.0 (Taxonomy Reference)",
         "content": (
             "What happens: Application of surgical clips onto the verified cystic duct and cystic artery, "
-            "followed by division between clips with laparoscopic scissors. Why it matters: Secure occlusion "
-            "prevents postoperative bile leak from the cystic duct stump and arterial hemorrhage from the cystic artery."
+            "followed by sharp division between clips. Relevant anatomy: cystic duct, cystic artery, and "
+            "adjacent common hepatic/bile ducts (which must remain clear of clips). Relevant instruments: "
+            "endoscopic clip applier (clipper), laparoscopic scissors, and grasper. Why it matters: Secure "
+            "mechanical occlusion prevents postoperative bile leak from the cystic duct stump and arterial "
+            "hemorrhage from the cystic artery."
         ),
     },
     {
@@ -196,10 +229,12 @@ SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
         "page_or_section": "Phase 4 — GallbladderDissection",
         "license": "CC BY-NC-SA 4.0 (Taxonomy Reference)",
         "content": (
-            "What happens: Retrograde separation of the gallbladder from the liver bed (cystic plate) "
-            "using controlled traction-countertraction and electrocautery. Why it matters: Maintaining the "
-            "correct dissection plane avoids gallbladder perforation (bile/stone spillage) and minimizes "
-            "bleeding from the hepatic parenchyma."
+            "What happens: Retrograde separation of the gallbladder body and fundus from the liver bed "
+            "(cystic plate) using traction-countertraction and controlled energy dissection. Relevant anatomy: "
+            "gallbladder serosa/wall, cystic plate, and underlying hepatic parenchyma. Relevant instruments: "
+            "atraumatic grasper and monopolar L-hook or bipolar dissector. Why it matters: Staying in the "
+            "subserosal cystic plate plane avoids gallbladder perforation (bile/gallstone spillage) and "
+            "minimizes bleeding from liver tissue."
         ),
     },
     {
@@ -215,9 +250,11 @@ SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
         "page_or_section": "Phase 5 — GallbladderPackaging",
         "license": "CC BY-NC-SA 4.0 (Taxonomy Reference)",
         "content": (
-            "What happens: Once completely detached from the liver bed, the gallbladder is placed inside a "
-            "laparoscopic specimen retrieval bag. Why it matters: Containment prevents bile, gallstones, or "
-            "contaminated tissue from contacting the abdominal wall tract during extraction."
+            "What happens: Once detached from the cystic plate, the gallbladder specimen is placed inside a "
+            "laparoscopic specimen retrieval bag. Relevant anatomy: subhepatic space and detached gallbladder "
+            "specimen. Relevant instruments: specimen retrieval bag and laparoscopic grasper. Why it matters: "
+            "Containment prevents bile, gallstones, or inflamed tissue from contacting the abdominal wall "
+            "tract or peritoneal cavity during extraction."
         ),
     },
     {
@@ -234,8 +271,10 @@ SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
         "license": "CC BY-NC-SA 4.0 (Taxonomy Reference)",
         "content": (
             "What happens: Irrigation and suction of the subhepatic space, inspection of the liver bed for "
-            "oozing, targeted coagulation for hemostasis, and verification that cystic duct and artery clips "
-            "remain intact. Why it matters: Systematic inspection before closure reduces missed bleeding or bile leaks."
+            "oozing, targeted coagulation for hemostasis, and confirmation that cystic duct and artery clips "
+            "remain secure. Relevant anatomy: liver gallbladder fossa, subhepatic space (Morison's pouch), and "
+            "clipped stumps. Relevant instruments: suction-irrigator and bipolar/monopolar coagulator. Why it "
+            "matters: Systematic inspection before closure reduces missed postoperative bleeding or bile leaks."
         ),
     },
     {
@@ -251,9 +290,11 @@ SEED_KNOWLEDGE_CHUNKS: list[dict[str, str | None]] = [
         "page_or_section": "Phase 7 — GallbladderRetraction",
         "license": "CC BY-NC-SA 4.0 (Taxonomy Reference)",
         "content": (
-            "What happens: Removal of the specimen retrieval bag containing the gallbladder through a "
-            "laparoscopic port site under direct vision, followed by port-site inspection. Why it matters: "
-            "Direct visualization during extraction and port withdrawal confirms absence of trocar-site bleeding."
+            "What happens: Extraction of the specimen retrieval bag containing the gallbladder through a "
+            "laparoscopic trocar/port site under direct camera visualization, followed by port-site check "
+            "and desufflation of pneumoperitoneum. Relevant anatomy: abdominal wall trocar tract and umbilical "
+            "or epigastric port site. Relevant instruments: specimen retrieval bag, grasper, and laparoscope. "
+            "Why it matters: Direct visualization during extraction and port withdrawal confirms hemostasis."
         ),
     },
 ]

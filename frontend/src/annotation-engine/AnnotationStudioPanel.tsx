@@ -191,10 +191,11 @@ export function AnnotationStudioPanel({
             type="button"
             onClick={() => syncMutation.mutate()}
             disabled={syncMutation.isPending}
+            title="Create non-spatial text callouts from verified/detected phase events (or localization-unavailable notice)"
             className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" />
-            {syncMutation.isPending ? 'Syncing...' : 'Sync Phase Callouts'}
+            {syncMutation.isPending ? 'Syncing...' : 'Sync Event Callouts'}
           </button>
         </div>
       </div>

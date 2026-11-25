@@ -35,15 +35,22 @@ async def upload_video(
     )
     # Auto-process metadata, thumbnail, and timestamped frames when FFmpeg can decode the media.
     try:
+        from app.video_processing.ffmpeg_service import probe_video, resolve_ffprobe_bin
+
+        auto_interval = 2.5
+        if resolve_ffprobe_bin(settings):
+            probe = probe_video(video_service.resolve_video_file(settings, video), settings)
+            if probe.duration_seconds and probe.duration_seconds < 15.0:
+                auto_interval = max(0.5, round(probe.duration_seconds / 5.0, 2))
         await processing_service.process_video(
             db=db,
             settings=settings,
             video=video,
-            interval_seconds=2.5,
+            interval_seconds=auto_interval,
             max_frames=60,
         )
         await db.refresh(video)
-    except HTTPException:
+    except Exception:
         pass
     return video_service.to_video_read(video)
 
@@ -164,7 +171,11 @@ async def get_video_thumbnail(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Thumbnail file is missing from local storage.",
         )
-    return FileResponse(candidate, media_type="image/jpeg")
+    return FileResponse(
+        candidate,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 @router.get("/{video_id}/frames", response_model=ExtractedFrameListResponse)

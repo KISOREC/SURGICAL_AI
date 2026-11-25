@@ -34,3 +34,8 @@
 - **Date:** 2026-11-26
 - **Decision:** Define `KnowledgeChunk.embedding` as `pgvector.sqlalchemy.Vector(384).with_variant(JSON(), "sqlite")`, paired with a deterministic CPU 384-D `LocalHashedSemanticEmbedder` and `OllamaLLMAdapter` -> `GroundedTemplateAdapter` fallback.
 - **Reason:** Enables zero-Docker local offline RAG and TTS narration out of the box on Windows 11 CPU while retaining native PostgreSQL `pgvector` `<=>` cosine distance queries whenever Docker/Postgres is enabled, and optional local Ollama LLM enhancement without paid API keys.
+
+## DEC-008: Strict Separation of Curriculum-Guided Mode, Video-Grounded Evidence, and 4 Evidence Categories
+- **Date:** 2026-11-26
+- **Decision:** Separate `curriculum_guided` narration segments (`is_video_timestamped=False`, `timestamp=0.0`) from `video_grounded` segments (`is_video_timestamped=True`), and replace generic `"Visually Observed"` Q&A output with four distinct evidence fields (`frame_extracted`, `frame_inspected`, `ai_predictions`, `educator_verified`).
+- **Reason:** Milestone 5.1 audit identified that evenly spacing 7 curriculum stages across video duration could mislead learners into treating curriculum order as detected surgical phase boundaries, and that frame extraction alone does not constitute visual inspection.

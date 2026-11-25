@@ -167,6 +167,8 @@ export interface NarrationSegment {
   video_id: string;
   order_index: number;
   segment_type: string;
+  teaching_mode: string;
+  is_video_timestamped: boolean;
   phase_id: string | null;
   timestamp: number;
   duration_seconds: number | null;
@@ -194,9 +196,11 @@ export interface SelfCheckQuestion {
 export interface LessonOverview {
   video_id: string;
   procedure_type: string;
+  teaching_mode: string;
   llm_provider: string;
   tts_engine: string | null;
   audio_generated_count: number;
+  tts_error?: string | null;
   segments: NarrationSegment[];
   questions: SelfCheckQuestion[];
   references: KnowledgeReference[];
@@ -208,8 +212,10 @@ export interface StudentQuestionResponse {
   timestamp: number;
   question: string;
   answer_summary: string;
-  visually_observed: string[];
+  frame_extracted: string[];
+  frame_inspected: string[];
   ai_predictions: string[];
+  educator_verified: string[];
   established_medical_knowledge: string[];
   uncertain_or_unverified: string[];
   references: KnowledgeReference[];

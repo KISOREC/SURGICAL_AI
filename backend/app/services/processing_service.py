@@ -176,7 +176,8 @@ async def process_video(
             ],
             educational_explanation=(
                 f"Video ingested and indexed ({len(extracted_frames)} timestamped frames extracted). "
-                "Automated surgical phase recognition is not enabled yet in Milestone 2."
+                "Phase classification requires a validated model checkpoint in models/phase/ or "
+                "educator-verified phase annotations."
             ),
             evidence={"source": "ffprobe_and_ffmpeg", "file": video.original_filename},
             model_name="ffmpeg_video_processor",

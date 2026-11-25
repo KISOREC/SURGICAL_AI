@@ -228,8 +228,10 @@ async def test_ffmpeg_video_processing_frames_thumbnail_and_events(test_client) 
     events_res = await client.get(f"/api/v1/videos/{video_id}/events")
     assert events_res.status_code == 200
     events = events_res.json()["items"]
+    ingestion_events = [ev for ev in events if ev["event_type"] == "video_ingestion"]
+    assert len(ingestion_events) == 1
+    assert "Milestone 2" not in (ingestion_events[0]["educational_explanation"] or "")
     assert any(ev["id"] == note_id and ev["verification_status"] == "user_note" for ev in events)
-    assert any(ev["event_type"] == "video_ingestion" for ev in events)
 
     del_note = await client.delete(f"/api/v1/videos/{video_id}/events/{note_id}")
     assert del_note.status_code == 204
@@ -467,27 +469,124 @@ async def test_knowledge_rag_instructor_lesson_tts_and_student_qa(test_client) -
     assert audio_res.status_code == 200
     assert audio_res.content[:4] == b"RIFF"
 
-    # 3. Student timestamped Q&A distinguishes observed / predicted / knowledge / uncertain
+    # 3. Student timestamped Q&A enforces 4 evidence categories + out-of-scope uncertainty
     qa_res = await client.post(
         f"/api/v1/videos/{video_id}/ask",
         json={
-            "question": "Why is Calot triangle dissection important here?",
+            "question": "Explain hepatocystic triangle vs Calot triangle and Critical View of Safety",
             "timestamp": 5.0,
             "use_ollama": False,
         },
     )
     assert qa_res.status_code == 200
     qa = qa_res.json()
-    assert len(qa["visually_observed"]) >= 1
+    assert len(qa["frame_extracted"]) >= 1
+    assert len(qa["frame_inspected"]) >= 1
+    assert "not visually inspected" in qa["frame_inspected"][0].lower()
     assert len(qa["ai_predictions"]) >= 1
+    assert len(qa["educator_verified"]) >= 1
     assert len(qa["established_medical_knowledge"]) >= 1
     assert len(qa["uncertain_or_unverified"]) >= 1
     assert len(qa["references"]) >= 1
+
+    # Out-of-scope question must admit uncertainty instead of forcing unrelated chunks
+    oos_res = await client.post(
+        f"/api/v1/videos/{video_id}/ask",
+        json={
+            "question": "What is the patient serum potassium lab dosage?",
+            "timestamp": 5.0,
+            "use_ollama": False,
+        },
+    )
+    assert oos_res.status_code == 200
+    oos = oos_res.json()
+    assert oos["established_medical_knowledge"] == []
+    assert "do not have verified curriculum material" in oos["answer_summary"].lower()
 
     # 4. Deleting video cleans up narration WAV directory
     del_res = await client.delete(f"/api/v1/videos/{video_id}")
     assert del_res.status_code == 204
     assert not (settings.narration_dir / video_id).exists()
+
+
+@pytest.mark.asyncio
+async def test_curriculum_guided_mode_and_tts_failure_retains_lesson(test_client) -> None:
+    client, settings, tmp_path = test_client
+    ffmpeg_bin = resolve_ffmpeg_bin(settings)
+    assert ffmpeg_bin is not None
+
+    sample_mp4 = tmp_path / "curriculum_test.mp4"
+    gen = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=duration=4:size=320x240:rate=10",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            str(sample_mp4),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert gen.returncode == 0, gen.stderr
+
+    up_res = await client.post(
+        "/api/v1/videos/upload",
+        data={"title": "Silent Laparoscopy Clip"},
+        files={"file": ("silent.mp4", sample_mp4.read_bytes(), "video/mp4")},
+    )
+    assert up_res.status_code == 201
+    video = up_res.json()
+    video_id = video["id"]
+    # Auto-processed on upload
+    assert video["status"] == "processed"
+    assert video["frame_count"] >= 2
+
+    # Generate lesson with NO phase annotations -> curriculum_guided mode, NO fake timestamps
+    lesson_res = await client.post(
+        f"/api/v1/videos/{video_id}/lesson/generate",
+        json={"synthesize_audio": True, "use_ollama": False},
+    )
+    assert lesson_res.status_code == 200
+    lesson = lesson_res.json()
+    assert lesson["teaching_mode"] == "curriculum_guided"
+    curriculum_segs = [
+        s for s in lesson["segments"] if s["segment_type"] == "curriculum_stage"
+    ]
+    assert len(curriculum_segs) == 7
+    assert all(s["is_video_timestamped"] is False for s in curriculum_segs)
+    assert all(s["timestamp"] == 0.0 for s in curriculum_segs)
+    assert len(lesson["questions"]) >= 6
+
+    # Verify frame-extracted evidence label when a real frame exists at 0.0s
+    qa_res = await client.post(
+        f"/api/v1/videos/{video_id}/ask",
+        json={"question": "What is the Critical View of Safety?", "timestamp": 0.0, "use_ollama": False},
+    )
+    assert qa_res.status_code == 200
+    assert "automated visual interpretation is not available" in qa_res.json()["frame_extracted"][0].lower()
+
+    # Simulate TTS engine failure -> retains full text lesson + sets tts_error
+    old_engine = settings.tts_engine
+    settings.tts_engine = "unsupported_engine"
+    try:
+        err_lesson_res = await client.post(
+            f"/api/v1/videos/{video_id}/lesson/generate",
+            json={"synthesize_audio": True, "use_ollama": False},
+        )
+        assert err_lesson_res.status_code == 200
+        err_lesson = err_lesson_res.json()
+        assert err_lesson["audio_generated_count"] == 0
+        assert err_lesson["tts_error"] is not None
+        assert len(err_lesson["segments"]) == len(lesson["segments"])
+    finally:
+        settings.tts_engine = old_engine
 
 
 @pytest.mark.asyncio

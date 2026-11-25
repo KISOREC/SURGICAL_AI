@@ -1,23 +1,95 @@
-import { useState } from 'react'
-import { BookOpen, CheckCircle2, ClipboardCheck, XCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  BookOpen,
+  CheckCircle2,
+  ClipboardCheck,
+  RotateCcw,
+  XCircle,
+} from 'lucide-react'
 import type { KnowledgeReference, SelfCheckQuestion } from '../types/video'
 
 export function SelfCheckQuizPanel({
+  videoId,
   questions,
   references,
 }: {
+  videoId: string
   questions: SelfCheckQuestion[]
   references: KnowledgeReference[]
 }) {
-  const [selected, setSelected] = useState<Record<string, number>>({})
+  const storageKey = `surgical_ai_quiz_${videoId}`
+  const [selected, setSelected] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem(storageKey)
+      return raw ? (JSON.parse(raw) as Record<string, number>) : {}
+    } catch {
+      return {}
+    }
+  })
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey)
+      setSelected(raw ? (JSON.parse(raw) as Record<string, number>) : {})
+    } catch {
+      setSelected({})
+    }
+  }, [storageKey])
+
+  const handleSelect = (questionId: string, optionIndex: number) => {
+    setSelected((prev) => {
+      const next = { ...prev, [questionId]: optionIndex }
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next))
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next
+    })
+  }
+
+  const handleReset = () => {
+    setSelected({})
+    try {
+      localStorage.removeItem(storageKey)
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  const answeredCount = questions.filter((q) => selected[q.id] !== undefined).length
+  const correctCount = questions.filter(
+    (q) => selected[q.id] === q.correct_index,
+  ).length
+  const scorePercent =
+    questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 0
 
   return (
     <div className="space-y-4">
       <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <ClipboardCheck className="h-4 w-4 text-cyan-400" />
-          Self-Check Review Questions
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+            <ClipboardCheck className="h-4 w-4 text-cyan-400" />
+            Self-Check Review Questions
+          </h2>
+          {questions.length > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
+                Score: {correctCount}/{questions.length} ({scorePercent}%)
+              </span>
+              {answeredCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  title="Reset quiz answers"
+                  className="rounded border border-slate-700 p-1 text-slate-400 hover:text-white"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
         {questions.length === 0 ? (
           <p className="text-xs text-slate-400">
@@ -44,9 +116,7 @@ export function SelfCheckQuizPanel({
                         <button
                           key={optIdx}
                           type="button"
-                          onClick={() =>
-                            setSelected((prev) => ({ ...prev, [q.id]: optIdx }))
-                          }
+                          onClick={() => handleSelect(q.id, optIdx)}
                           className={`w-full rounded border px-2.5 py-1.5 text-left text-[11px] transition ${
                             isChosen
                               ? optIdx === q.correct_index

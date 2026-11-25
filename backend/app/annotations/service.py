@@ -160,8 +160,8 @@ async def sync_phase_callouts(
                 label="Visual localization unavailable — educational text panel",
                 explanation=(
                     "No CV detections, segmentations, or educator-placed spatial markers are "
-                    "loaded yet. Place verified markers directly on the video frame or import "
-                    "CV bounding boxes."
+                    "loaded yet, and curriculum stages are not mapped to detected video timestamps. "
+                    "Place verified markers directly on the video frame or import CV bounding boxes."
                 ),
                 source="educator_callout",
                 model_name="uncertainty_fallback",

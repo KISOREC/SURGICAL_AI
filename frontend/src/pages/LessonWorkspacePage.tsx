@@ -232,6 +232,7 @@ export function LessonWorkspacePage() {
           <NarrationPlayerPanel videoId={video.id} lesson={lessonData} />
           <StudentQAPanel videoId={video.id} />
           <SelfCheckQuizPanel
+            videoId={video.id}
             questions={lessonData?.questions ?? []}
             references={lessonData?.references ?? []}
           />

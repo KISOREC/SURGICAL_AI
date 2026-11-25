@@ -4,6 +4,43 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-milestone5.1] — Milestone 5.1: Reliability, Evidence Validation & Educational Quality Audit
+
+Date: 2026-11-26
+Version: 0.1.0
+Feature: Milestone 5.1 Audit (Frame Thumbnail Fix, 4-Part Evidence Labels, Curriculum vs. Video-Grounded Separation, Anatomy & Quiz Audit, Live & Browser Verification)
+Files created: None
+Files modified:
+- `backend/app/api/v1/videos.py`, `backend/app/database/session.py`, `backend/app/models/narration.py`, `backend/app/schemas/instructor.py`
+- `backend/app/services/processing_service.py`, `backend/app/services/instructor_service.py`, `backend/app/annotations/service.py`
+- `backend/app/medical_knowledge/seed_data.py`, `backend/app/medical_knowledge/retriever.py`, `backend/app/assessments/quiz_service.py`
+- `backend/tests/test_api.py`
+- `frontend/src/types/video.ts`, `frontend/src/pages/LibraryPage.tsx`, `frontend/src/pages/LessonWorkspacePage.tsx`, `frontend/src/timeline/SurgicalTimeline.tsx`
+- `frontend/src/narration/NarrationPlayerPanel.tsx`, `frontend/src/ai-tutor/StudentQAPanel.tsx`, `frontend/src/assessments/SelfCheckQuizPanel.tsx`, `frontend/src/annotation-engine/AnnotationStudioPanel.tsx`
+- `README.md`, `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `docs/CHANGELOG.md`, `docs/AI_HANDOFF.md`
+Changes made:
+- Diagnosed broken frame thumbnails (`404 Frame image missing from local storage` from pre-migration `E:\storage` directory), re-processed the 2:38 video cleanly into `E:\Surgical-AI\storage\frames\`, added `Cache-Control: no-cache` on `/thumbnail`, and added `onError` image fallbacks in `SurgicalTimeline` and `LibraryPage`.
+- Added smart auto-processing interval for short videos (<15s) on upload.
+- Replaced `"Visually Observed"` Q&A output with explicit 4-part evidence categories (`frame_extracted`, `frame_inspected`, `ai_predictions`, `educator_verified`) plus relevance-threshold out-of-scope refusal.
+- Separated `curriculum_guided` (`is_video_timestamped=False`, `timestamp=0.0`) from `video_grounded` segments so 7 curriculum stages are never presented as video timestamps.
+- Clarified Hepatocystic triangle vs. Calot's original 1891 triangle in `seed_data.py`, added `safety-evidence-vs-curriculum` chunk, added automatic seed content refresh in `ensure_seed_knowledge`, expanded quiz to 7 MCQs with live scoring and `localStorage` persistence, updated stale `"Milestone 2"` wording, and renamed `"Sync Phase Callouts"` to `"Sync Event Callouts"`.
+Dependencies added or removed: None.
+Reason for modification: Complete Milestone 5.1 reliability, evidence validation, and educational quality audit prior to Milestone 6.
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v`
+- `npm --prefix E:\Surgical-AI\frontend run build`
+- Live integration test script against Vite + FastAPI (`8d0d2a9f-164c-4260-a193-4c8ae90301a4` 2:38 video + newly uploaded 4s synthetic MP4)
+- Real browser inspection via `browser` subagent on `http://127.0.0.1:5173/lessons/8d0d2a9f-164c-4260-a193-4c8ae90301a4`
+Test results:
+- `pytest`: 8 passed in 23.86s.
+- `npm run build`: `tsc -b && vite build` succeeded in 5.69s (`dist/assets/index-0D8ryml3.js`, `371.08 kB`).
+- Live audit: 60/60 frame JPEGs returned `200 OK`, thumbnail returned `200 OK`, 61 events (`1 ingestion + 60 samples`, zero duplicates on reprocess), 10/10 narration WAVs verified (`RIFF`), 6/6 in-scope Q&A topics returned citations, out-of-scope Q&A refused cleanly (`refs=0`), 4s sample video auto-processed (`5` frames).
+- Browser audit: All 60 frame `<img>` elements rendered (`112x64` px, 0 failed requests), frame click seeked player to `00:26`, `Play Narration` streamed HTTP `206` WAV, speed `1.25x` activated, all 4 Q&A evidence headings rendered, and quiz score `1/7 (14%)` persisted across reload.
+Known issues:
+- Standard `<video>` byte-range preloading logs an expected `net::ERR_ABORTED` on cancelled range requests during initial load/seek in Chromium network HUD.
+
+---
+
 ## [0.1.0-ux-fix] — Storage Path Fix, Auto-FFmpeg Processing, and Full Curriculum + Whisper Narration
 
 Date: 2026-11-26

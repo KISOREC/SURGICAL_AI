@@ -27,7 +27,13 @@ class NarrationSegment(Base):
     order_index: Mapped[int] = mapped_column(Integer, nullable=False)
     segment_type: Mapped[str] = mapped_column(
         String(60), nullable=False
-    )  # before_video | during_video | after_phase | end_summary
+    )  # before_video | during_video | after_phase | curriculum_stage | end_summary
+    teaching_mode: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="curriculum_guided"
+    )  # curriculum_guided | video_grounded
+    is_video_timestamped: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     phase_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
     timestamp: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, index=True)
     duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)

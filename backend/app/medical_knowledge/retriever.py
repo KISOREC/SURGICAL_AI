@@ -35,20 +35,28 @@ class RetrievedKnowledge:
 
 
 async def ensure_seed_knowledge(db: AsyncSession, settings: Settings) -> int:
-    """Idempotently seed cited open-educational medical knowledge chunks."""
+    """Idempotently seed or refresh cited open-educational medical knowledge chunks."""
     embedder = LocalHashedSemanticEmbedder(dimension=settings.embedding_dimension)
-    existing_result = await db.execute(select(KnowledgeChunk.slug))
-    existing_slugs = set(existing_result.scalars().all())
+    existing_result = await db.execute(select(KnowledgeChunk))
+    existing_by_slug = {c.slug: c for c in existing_result.scalars().all()}
 
-    inserted = 0
+    changed = 0
     for item in SEED_KNOWLEDGE_CHUNKS:
-        if item["slug"] in existing_slugs:
-            continue
+        slug = str(item["slug"])
         text_for_embedding = (
             f"{item['title']} {item['category']} {item.get('phase_id') or ''} {item['content']}"
         )
+        existing = existing_by_slug.get(slug)
+        if existing is not None:
+            if existing.content != str(item["content"]) or existing.title != str(item["title"]):
+                existing.title = str(item["title"])
+                existing.content = str(item["content"])
+                existing.embedding = embedder.embed_text(text_for_embedding)
+                changed += 1
+            continue
+
         chunk = KnowledgeChunk(
-            slug=str(item["slug"]),
+            slug=slug,
             category=str(item["category"]),
             procedure_type=str(item["procedure_type"]),
             phase_id=item["phase_id"],
@@ -64,11 +72,11 @@ async def ensure_seed_knowledge(db: AsyncSession, settings: Settings) -> int:
             educator_review_status="verified_educational_content",
         )
         db.add(chunk)
-        inserted += 1
+        changed += 1
 
-    if inserted > 0:
+    if changed > 0:
         await db.commit()
-    return inserted
+    return changed
 
 
 async def retrieve_knowledge(
