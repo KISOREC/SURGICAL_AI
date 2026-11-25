@@ -216,3 +216,76 @@ export interface StudentQuestionResponse {
   llm_provider: string;
   educational_disclaimer: string;
 }
+
+export type AnnotationType =
+  | 'arrow'
+  | 'label'
+  | 'box'
+  | 'outline'
+  | 'zoom_panel'
+  | 'callout';
+
+export type AnnotationCategory =
+  | 'anatomy'
+  | 'instrument'
+  | 'region'
+  | 'safety_callout';
+
+export type AnnotationSource =
+  | 'cv_detection'
+  | 'segmentation'
+  | 'verified_annotation'
+  | 'educator_callout';
+
+export interface NormalizedPoint {
+  x: number;
+  y: number;
+}
+
+export interface AnnotationTarget {
+  x: number;
+  y: number;
+  width?: number | null;
+  height?: number | null;
+  points?: NormalizedPoint[] | null;
+}
+
+export interface VideoAnnotation {
+  id: string;
+  video_id: string;
+  timestamp: number;
+  duration: number;
+  type: AnnotationType;
+  category: AnnotationCategory;
+  target: AnnotationTarget | null;
+  label: string;
+  explanation: string | null;
+  source: AnnotationSource;
+  model_name: string | null;
+  confidence: number;
+  dim_background: boolean;
+  zoom_factor: number;
+  freeze_frame: boolean;
+  created_at: string;
+}
+
+export interface AnnotationListResponse {
+  items: VideoAnnotation[];
+  total: number;
+}
+
+export interface AnnotationCreatePayload {
+  timestamp: number;
+  duration: number;
+  type: AnnotationType;
+  category: AnnotationCategory;
+  target?: AnnotationTarget | null;
+  label: string;
+  explanation?: string;
+  source: AnnotationSource;
+  model_name?: string;
+  confidence?: number;
+  dim_background?: boolean;
+  zoom_factor?: number;
+  freeze_frame?: boolean;
+}

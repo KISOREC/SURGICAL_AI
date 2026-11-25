@@ -8,46 +8,40 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 2. Current Development Stage
 
-- **Active Milestone:** Milestone 4 — AI Surgical Instructor (**COMPLETED**)
-- **Next Milestone:** Milestone 5 — Intelligent Highlighting
+- **Active Milestone:** Milestone 5 — Intelligent Highlighting (**COMPLETED**)
+- **Next Milestone:** Milestone 6 — Live Simulation
 
 ## 3. Completed Features
 
 - **Milestone 1 — Foundation:** Modular repo structure, Git, FastAPI backend (`health`, video upload/list/metadata/delete, HTTP `206` Range streaming), React + Vite + Tailwind frontend + HTML5 player.
-- **Milestone 2 — Video Intelligence Foundation:** Portable FFmpeg/FFprobe `9.1-essentials_build` (`E:\tools\ffmpeg\`), video probing, thumbnails, timestamped frame extraction (`pts_time`), `ExtractedFrame` & `SurgicalEvent` ORM storage, and `SurgicalTimeline` UI.
-- **Milestone 3 — Surgical Phase Recognition:** Upstream repo/dataset audit, CPU PyTorch `2.15.0+cpu`, `MobileNetV3-Small + MS-TCN` baseline + `PhaseRecognitionAdapter` (`checkpoint_required` guard when weights absent), verified phase import, and `PhaseAnalysisPanel` UI.
-- **Milestone 4 — AI Surgical Instructor:**
-  - Cited Medical Knowledge Engine (`KnowledgeChunk` with `pgvector` + SQLite JSON fallback, `LocalHashedSemanticEmbedder`, 13 seeded open-educational chunks, `/api/v1/knowledge*` search/ingestion/educator review).
-  - Pluggable LLM adapter (`OllamaLLMAdapter` optional + `GroundedTemplateAdapter` offline fallback).
-  - Structured lesson generator (`before_video`, `during_video`, `after_phase`, `end_summary`), offline Windows SAPI5 WAV narration (`WindowsSAPITTSAdapter` via `pyttsx3`), timestamped Q&A enforcing observed/predicted/knowledge/uncertain separation, and self-check MCQs.
-  - Frontend `NarrationPlayerPanel`, `StudentQAPanel`, and `SelfCheckQuizPanel`.
+- **Milestone 2 — Video Intelligence Foundation:** Portable FFmpeg/FFprobe `9.1-essentials_build` (`E:\tools\ffmpeg\`), probing, thumbnails, timestamped frame extraction (`pts_time`), `ExtractedFrame` & `SurgicalEvent` storage, `SurgicalTimeline` UI.
+- **Milestone 3 — Surgical Phase Recognition:** Upstream repo/dataset audit, CPU PyTorch `2.15.0+cpu`, `MobileNetV3-Small + MS-TCN` baseline + `PhaseRecognitionAdapter` (`checkpoint_required` guard), verified phase import, `PhaseAnalysisPanel` UI.
+- **Milestone 4 — AI Surgical Instructor:** `KnowledgeChunk` (`pgvector` + SQLite JSON), 13 seeded cited chunks, semantic RAG search/ingestion/review, Ollama/template LLM adapter, 4-stage lesson builder, offline Windows SAPI5 TTS (`pyttsx3`), timestamped Q&A, self-check MCQs.
+- **Milestone 5 — Intelligent Highlighting:**
+  - `VideoAnnotation` model & `/api/v1/videos/{id}/annotations*` endpoints enforcing `[0..1]` coordinates and verified/CV origins (never LLM-invented boxes).
+  - Independent SVG/Canvas overlay renderer (`AnnotationOverlayRenderer.tsx`, `ZoomMagnifierPanel.tsx`, `AnnotationStudioPanel.tsx`) supporting arrows, boxes, polygon outlines, labels, spotlight dimming mask, live `<canvas>` zoom crop, non-spatial uncertainty callouts, and interactive click/drag coordinate authoring.
 
 ## 4. Incomplete Features
 
-- **Milestone 5:** Normalized-coordinate visual annotation engine (arrows, labels, boxes, outlines, zoomed-in explanatory panels, uncertainty fallback callouts) synchronized with playback & narration.
-- **Milestone 6:** Experimental live webcam/simulator capture + optional ArUco tracking.
-- **Milestone 7:** End-to-end validation, offline checks, educator review workflow, v0.1 release.
+- **Milestone 6:** Experimental live webcam/simulator capture (`2–5 FPS` decoupled sampling, optional OpenCV ArUco marker tracking, honest instrument-model adapter, simulation session storage).
+- **Milestone 7:** End-to-end testing, timestamp accuracy validation, offline verification, educator review workflow, v0.1 release.
 
 ## 5. Exact Files Created
 
-- Milestones 1–3: See `docs/CHANGELOG.md`.
-- Milestone 4:
-  - `backend/app/models/knowledge.py`, `backend/app/models/narration.py`
-  - `backend/app/medical_knowledge/embeddings.py`, `seed_data.py`, `retriever.py`
-  - `backend/app/narration/tts_engine.py`, `backend/app/services/llm_adapter.py`, `backend/app/assessments/quiz_service.py`
-  - `backend/app/schemas/instructor.py`, `backend/app/services/instructor_service.py`
-  - `backend/app/api/v1/knowledge.py`, `backend/app/api/v1/instructor.py`
-  - `frontend/src/narration/NarrationPlayerPanel.tsx`, `frontend/src/ai-tutor/StudentQAPanel.tsx`, `frontend/src/assessments/SelfCheckQuizPanel.tsx`
+- Milestones 1–4: See `docs/CHANGELOG.md`.
+- Milestone 5:
+  - `backend/app/models/annotation.py`, `backend/app/schemas/annotation.py`
+  - `backend/app/annotations/service.py`, `backend/app/api/v1/annotations.py`
+  - `frontend/src/annotation-engine/AnnotationOverlayRenderer.tsx`, `ZoomMagnifierPanel.tsx`, `AnnotationStudioPanel.tsx`
 
 ## 6. Exact Files Modified
 
-- Milestone 4: `backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/database/session.py`, `backend/app/models/video.py`, `backend/app/services/video_service.py`, `backend/app/api/v1/router.py`, `backend/tests/test_api.py`, `frontend/src/types/video.ts`, `frontend/src/lib/api.ts`, `frontend/src/pages/LessonWorkspacePage.tsx`, `docs/*`.
+- Milestone 5: `backend/app/models/video.py`, `backend/app/database/session.py`, `backend/app/api/v1/router.py`, `backend/tests/test_api.py`, `frontend/src/types/video.ts`, `frontend/src/lib/api.ts`, `frontend/src/video-player/SurgicalVideoPlayer.tsx`, `frontend/src/pages/LessonWorkspacePage.tsx`, `docs/*`.
 
 ## 7. Architecture Decisions
 
-- **Dual vector store (`DEC-007`):** `KnowledgeChunk.embedding` uses `Vector(384).with_variant(JSON(), "sqlite")`, enabling immediate zero-Docker offline execution and seamless PostgreSQL `pgvector` switchover.
-- **Epistemic separation:** Instructor Q&A separates `visually_observed`, `ai_predictions`, `established_medical_knowledge`, and `uncertain_or_unverified`.
-- **Thread-safe offline TTS:** `WindowsSAPITTSAdapter` serializes SAPI5 calls with explicit `pythoncom.CoInitialize()` inside `asyncio.to_thread`.
+- **Strict visual grounding:** All spatial overlays require normalized `[0..1]` coordinates from `cv_detection`, `segmentation`, or `verified_annotation`; uncertain/unlocalized stages emit non-spatial `callout` cards (`educator_callout`).
+- **Live video magnifier:** `ZoomMagnifierPanel` draws directly from the active `<video>` element onto a `<canvas>` using normalized crop coordinates, staying decoupled from backend CV models.
 
 ## 8. Installed Dependencies
 
@@ -57,13 +51,12 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 9. Dependency Versions
 
-See [docs/DEPENDENCIES.md](DEPENDENCIES.md) (Milestone 4 additions: `pyttsx3==2.99`, `comtypes==1.5.0`, `pypiwin32==223`, `pywin32==312`).
+See [docs/DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 10. Commands That Successfully Worked
 
-- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pip install --no-cache-dir pyttsx3`
-- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v` (`6 passed in 28.51s`, run with `BypassSandbox: true`)
-- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 6.88s)
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v` (`7 passed in 20.66s`, run with `BypassSandbox: true`)
+- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 6.38s)
 
 ## 11. Commands That Failed
 
@@ -84,10 +77,8 @@ See [docs/DEPENDENCIES.md](DEPENDENCIES.md) (Milestone 4 additions: `pyttsx3==2.
 ## 14. Model Installation Status
 
 - **Phase recognition:** Adapter ready (`mstcn_mobilenetv3_cpu`); awaiting exported Cholec80 `.pt` checkpoint in `models/phase/`.
-- **Embeddings:** Local deterministic 384-D `LocalHashedSemanticEmbedder` active offline.
-- **LLM:** Optional `OllamaLLMAdapter` (`qwen2.5:3b-instruct`); offline `GroundedTemplateAdapter` active when Ollama is not running.
-- **TTS:** Offline Windows SAPI5 (`pyttsx3_sapi5`) active and verified.
-- **Instrument detection:** Pending (Milestone 5/6).
+- **Embeddings / LLM / TTS:** Local hashed semantic embedder + Ollama optional + `GroundedTemplateAdapter` + offline Windows SAPI5 TTS active.
+- **Instrument detection:** Pending (Milestone 6).
 
 ## 15. Dataset Access Status
 
@@ -103,20 +94,21 @@ See [docs/DEPENDENCIES.md](DEPENDENCIES.md) (Milestone 4 additions: `pyttsx3==2.
 
 ## 18. Outstanding Tasks
 
-- Milestone 5 through Milestone 7 (see `docs/TASKS.md`).
+- Milestone 6 and Milestone 7 (see `docs/TASKS.md`).
 
 ## 19. Next Recommended Action
 
-Begin **Milestone 5 — Intelligent Highlighting**:
-1. Create `backend/app/annotations/` ORM/schemas/service/API supporting normalized `[0..1]` coordinate overlays (`arrow`, `label`, `box`, `outline`, `zoom_panel`, `callout`) with mandatory `timestamp`, `duration`, `source` (`cv_detection` | `segmentation` | `verified_annotation` | `educator_callout`), and `confidence` — never LLM-invented coordinates.
-2. Build `frontend/src/annotation-engine/AnnotationOverlayRenderer.tsx` (SVG/Canvas overlay over `SurgicalVideoPlayer`, optional dimming outside target region, zoomed-in crop panel, animated transitions, and uncertainty text callout fallback).
-3. Synchronize visual annotations with playback timestamps and narration segments.
+Begin **Milestone 6 — Live Simulation**:
+1. Build `backend/app/surgical_vision/` with an OpenCV ArUco marker detector (clean original implementation using `cv2.aruco`), optional instrument detection adapter interface (reporting `checkpoint_required` honestly if no YOLO weights are placed in `models/instruments/`), and live simulation session persistence (`SimulationSession` / `SurgicalEvent` timeline).
+2. Add `/api/v1/simulation/sessions*` endpoints to start/stop simulation sessions, analyze sampled frames (`2–5 FPS` rate without blocking video display), and list session history.
+3. Build `frontend/src/pages/LiveSimulationPage.tsx` with `getUserMedia` live webcam/simulator display decoupled from async frame sampling + prediction/ArUco overlay + session timeline + clear experimental/non-clinical disclaimer.
 
 ## 20. Current Git Branch and Latest Commit
 
 - Branch: `master`
 - Latest commits:
-  - Milestone 4 commit pending right after this doc update
+  - Milestone 5 commit pending right after this doc update
+  - `c8b44dd` — `feat(milestone-4): add medical knowledge RAG, AI surgical instructor, offline TTS, and Q&A UI`
   - `93f705b` — `feat(milestone-3): add CPU MS-TCN phase adapter, repo audit, and phase timeline UI`
   - `fecf49a` — `docs: record Milestone 2 commit hash in AI_HANDOFF.md`
   - `27e836f` — `feat(milestone-2): add FFmpeg video processing, frame extraction, and event timeline`
@@ -128,7 +120,7 @@ Begin **Milestone 5 — Intelligent Highlighting**:
 
 ## 22. Security and Licensing Concerns
 
-- Respect `CC BY-NC-SA 4.0` on CAMMA repositories and Cholec80/CholecT50; do not ingest copyrighted textbooks without permission.
+- Respect `CC BY-NC-SA 4.0` on CAMMA repositories and Cholec80/CholecT50; review Ultralytics AGPL-3.0 before integrating YOLO weights.
 
 ---
 

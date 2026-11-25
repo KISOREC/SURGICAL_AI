@@ -69,3 +69,9 @@ class Video(Base):
         cascade="all, delete-orphan",
         order_by="NarrationSegment.order_index",
     )
+    annotations = relationship(
+        "VideoAnnotation",
+        back_populates="video",
+        cascade="all, delete-orphan",
+        order_by="VideoAnnotation.timestamp",
+    )

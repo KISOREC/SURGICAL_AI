@@ -1,5 +1,7 @@
 import axios from 'axios'
 import type {
+  AnnotationCreatePayload,
+  AnnotationListResponse,
   ExtractedFrameListResponse,
   HealthStatus,
   LessonOverview,
@@ -8,6 +10,7 @@ import type {
   StudentQuestionResponse,
   SurgicalEvent,
   SurgicalEventListResponse,
+  VideoAnnotation,
   VideoLesson,
   VideoListResponse,
   VideoMetadataUpdate,
@@ -198,6 +201,42 @@ export async function askInstructor(
     { timeout: 60000 },
   )
   return data
+}
+
+export async function fetchAnnotations(
+  videoId: string,
+): Promise<AnnotationListResponse> {
+  const { data } = await apiClient.get<AnnotationListResponse>(
+    `/api/v1/videos/${videoId}/annotations`,
+  )
+  return data
+}
+
+export async function createAnnotation(
+  videoId: string,
+  payload: AnnotationCreatePayload,
+): Promise<VideoAnnotation> {
+  const { data } = await apiClient.post<VideoAnnotation>(
+    `/api/v1/videos/${videoId}/annotations`,
+    payload,
+  )
+  return data
+}
+
+export async function syncEducationalCallouts(
+  videoId: string,
+): Promise<AnnotationListResponse> {
+  const { data } = await apiClient.post<AnnotationListResponse>(
+    `/api/v1/videos/${videoId}/annotations/sync-callouts`,
+  )
+  return data
+}
+
+export async function deleteAnnotation(
+  videoId: string,
+  annotationId: string,
+): Promise<void> {
+  await apiClient.delete(`/api/v1/videos/${videoId}/annotations/${annotationId}`)
 }
 
 export function formatDuration(seconds: number | null | undefined): string {

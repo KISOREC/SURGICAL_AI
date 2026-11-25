@@ -43,7 +43,7 @@ async def init_db() -> None:
     """Create database tables if they do not exist."""
     # Import models so metadata is registered before create_all.
     from sqlalchemy import text
-    from app.models import event, knowledge, narration, video  # noqa: F401
+    from app.models import annotation, event, knowledge, narration, video  # noqa: F401
 
     settings = get_settings()
     settings.ensure_storage_dirs()

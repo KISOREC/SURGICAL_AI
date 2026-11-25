@@ -8,14 +8,26 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
+import { AnnotationOverlayRenderer } from '../annotation-engine/AnnotationOverlayRenderer'
 import { formatDuration, resolveMediaUrl } from '../lib/api'
 import { useLessonStore } from '../stores/useLessonStore'
-import type { VideoLesson } from '../types/video'
+import type { VideoAnnotation, VideoLesson } from '../types/video'
 
 const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
 interface SurgicalVideoPlayerProps {
   video: VideoLesson
+  annotations?: VideoAnnotation[]
+  showOverlays?: boolean
+  allowDimming?: boolean
+  showZoomPanel?: boolean
+  authoringMode?: boolean
+  onPickRegion?: (region: {
+    x: number
+    y: number
+    width?: number
+    height?: number
+  }) => void
   onMetadataDetected?: (meta: {
     duration_seconds: number
     width: number
@@ -25,10 +37,17 @@ interface SurgicalVideoPlayerProps {
 
 export function SurgicalVideoPlayer({
   video,
+  annotations = [],
+  showOverlays = true,
+  allowDimming = true,
+  showZoomPanel = true,
+  authoringMode = false,
+  onPickRegion,
   onMetadataDetected,
 }: SurgicalVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const reportedRef = useRef<string | null>(null)
+  const [videoElement, setVideoElement] = useState<HTMLVideoElement | null>(null)
   const [muted, setMuted] = useState(false)
   const [playbackError, setPlaybackError] = useState<string | null>(null)
 
@@ -103,6 +122,7 @@ export function SurgicalVideoPlayer({
   const handleLoadedMetadata = () => {
     const el = videoRef.current
     if (!el) return
+    setVideoElement(el)
     const detectedDuration = Number.isFinite(el.duration) ? el.duration : 0
     setDuration(detectedDuration)
     el.playbackRate = playbackRate
@@ -129,8 +149,14 @@ export function SurgicalVideoPlayer({
     <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-lg">
       <div className="relative aspect-video bg-black">
         <video
-          ref={videoRef}
+          ref={(el) => {
+            videoRef.current = el
+            if (el && el !== videoElement) {
+              setVideoElement(el)
+            }
+          }}
           src={mediaSrc}
+          crossOrigin="anonymous"
           className="h-full w-full object-contain"
           preload="metadata"
           playsInline
@@ -151,8 +177,19 @@ export function SurgicalVideoPlayer({
           }
         />
 
+        <AnnotationOverlayRenderer
+          annotations={annotations}
+          currentTime={currentTime}
+          visible={showOverlays}
+          allowDimming={allowDimming}
+          showZoomPanel={showZoomPanel}
+          videoElement={videoElement}
+          authoringMode={authoringMode}
+          onPickRegion={onPickRegion}
+        />
+
         {playbackError && (
-          <div className="absolute inset-0 flex items-center justify-center bg-slate-950/90 p-6 text-center">
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/90 p-6 text-center">
             <p className="max-w-md text-sm text-amber-300">{playbackError}</p>
           </div>
         )}

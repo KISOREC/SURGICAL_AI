@@ -3,8 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, BookOpen, Clock, Cpu } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { StudentQAPanel } from '../ai-tutor/StudentQAPanel'
+import { AnnotationStudioPanel } from '../annotation-engine/AnnotationStudioPanel'
 import { SelfCheckQuizPanel } from '../assessments/SelfCheckQuizPanel'
 import {
+  fetchAnnotations,
   fetchEvents,
   fetchFrames,
   fetchLesson,
@@ -26,6 +28,16 @@ export function LessonWorkspacePage() {
   const { currentTime, duration } = useLessonStore()
   const [intervalSeconds, setIntervalSeconds] = useState(2)
   const [processError, setProcessError] = useState<string | null>(null)
+  const [showOverlays, setShowOverlays] = useState(true)
+  const [allowDimming, setAllowDimming] = useState(true)
+  const [showZoomPanel, setShowZoomPanel] = useState(true)
+  const [authoringMode, setAuthoringMode] = useState(false)
+  const [pickedRegion, setPickedRegion] = useState<{
+    x: number
+    y: number
+    width?: number
+    height?: number
+  } | null>(null)
 
   const {
     data: video,
@@ -52,6 +64,12 @@ export function LessonWorkspacePage() {
   const { data: lessonData } = useQuery({
     queryKey: ['lesson', videoId],
     queryFn: () => fetchLesson(videoId!),
+    enabled: Boolean(videoId),
+  })
+
+  const { data: annotationsData } = useQuery({
+    queryKey: ['annotations', videoId],
+    queryFn: () => fetchAnnotations(videoId!),
     enabled: Boolean(videoId),
   })
 
@@ -173,7 +191,27 @@ export function LessonWorkspacePage() {
         <div className="space-y-4 lg:col-span-2">
           <SurgicalVideoPlayer
             video={video}
+            annotations={annotationsData?.items ?? []}
+            showOverlays={showOverlays}
+            allowDimming={allowDimming}
+            showZoomPanel={showZoomPanel}
+            authoringMode={authoringMode}
+            onPickRegion={setPickedRegion}
             onMetadataDetected={(meta) => metadataMutation.mutate(meta)}
+          />
+
+          <AnnotationStudioPanel
+            videoId={video.id}
+            annotations={annotationsData?.items ?? []}
+            showOverlays={showOverlays}
+            onToggleOverlays={() => setShowOverlays((prev) => !prev)}
+            allowDimming={allowDimming}
+            onToggleDimming={() => setAllowDimming((prev) => !prev)}
+            showZoomPanel={showZoomPanel}
+            onToggleZoomPanel={() => setShowZoomPanel((prev) => !prev)}
+            authoringMode={authoringMode}
+            onToggleAuthoringMode={() => setAuthoringMode((prev) => !prev)}
+            pickedRegion={pickedRegion}
           />
 
           <PhaseAnalysisPanel

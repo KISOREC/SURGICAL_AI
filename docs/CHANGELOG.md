@@ -4,6 +4,39 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-milestone5] — Milestone 5: Intelligent Highlighting
+
+Date: 2026-11-26
+Version: 0.1.0
+Feature: Milestone 5 Intelligent Highlighting (Normalized Visual Annotation Engine, Spotlight Dimming, Live Canvas Zoom Panel, Uncertainty Callouts, Click-to-Annotate Studio)
+Files created:
+- `backend/app/models/annotation.py`
+- `backend/app/schemas/annotation.py`
+- `backend/app/annotations/service.py`
+- `backend/app/api/v1/annotations.py`
+- `frontend/src/annotation-engine/AnnotationOverlayRenderer.tsx`
+- `frontend/src/annotation-engine/ZoomMagnifierPanel.tsx`
+- `frontend/src/annotation-engine/AnnotationStudioPanel.tsx`
+Files modified:
+- `backend/app/models/video.py`, `backend/app/database/session.py`, `backend/app/api/v1/router.py`, `backend/tests/test_api.py`
+- `frontend/src/types/video.ts`, `frontend/src/lib/api.ts`, `frontend/src/video-player/SurgicalVideoPlayer.tsx`, `frontend/src/pages/LessonWorkspacePage.tsx`
+- `docs/TASKS.md`, `docs/CHANGELOG.md`, `docs/AI_HANDOFF.md`
+Changes made:
+- Added `VideoAnnotation` ORM model and strict Pydantic coordinate/source validation (`[0..1]` bounds; spatial types require target coordinates; `callout` handles missing localization without drawing misleading arrows; allowed sources restricted to `cv_detection`, `segmentation`, `verified_annotation`, `educator_callout`).
+- Added `/api/v1/videos/{id}/annotations` CRUD, batch `/import`, and `/sync-callouts` endpoints.
+- Built independent SVG/Canvas overlay renderer with arrows, boxes, polygon outlines, labels, SVG `<mask>` spotlight dimming, live `<canvas>` region magnifier (`ZoomMagnifierPanel`), uncertainty callout cards, and interactive click/drag coordinate capture on the video player.
+Dependencies added or removed: None.
+Reason for modification: Complete Milestone 5 deliverable (visually annotated surgical lessons synchronized with video timestamps).
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v`
+- `npm --prefix E:\Surgical-AI\frontend run build`
+Test results:
+- `pytest`: 7 passed in 20.66s (`test_visual_annotations_validation_and_sync_callouts` verified coordinate/target validation rejections, normalized arrow + zoom_panel creation, uncertainty callout sync, and deletion).
+- `npm run build`: `tsc -b && vite build` succeeded in 6.38s (`dist/assets/index-DgV4ogjm.js`, `364.64 kB`).
+Known issues: None.
+
+---
+
 ## [0.1.0-milestone4] — Milestone 4: AI Surgical Instructor
 
 Date: 2026-11-26

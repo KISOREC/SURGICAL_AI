@@ -488,3 +488,91 @@ async def test_knowledge_rag_instructor_lesson_tts_and_student_qa(test_client) -
     del_res = await client.delete(f"/api/v1/videos/{video_id}")
     assert del_res.status_code == 204
     assert not (settings.narration_dir / video_id).exists()
+
+
+@pytest.mark.asyncio
+async def test_visual_annotations_validation_and_sync_callouts(test_client) -> None:
+    client, _settings, _tmp_path = test_client
+
+    sample_bytes = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + (b"C" * 512)
+    up_res = await client.post(
+        "/api/v1/videos/upload",
+        data={"title": "Annotation Test Clip"},
+        files={"file": ("ann.mp4", sample_bytes, "video/mp4")},
+    )
+    assert up_res.status_code == 201
+    video_id = up_res.json()["id"]
+
+    # Reject out-of-range coordinates or spatial arrow without coordinates
+    bad_coord = await client.post(
+        f"/api/v1/videos/{video_id}/annotations",
+        json={
+            "timestamp": 1.0,
+            "duration": 5.0,
+            "type": "arrow",
+            "target": {"x": 1.5, "y": 0.4},
+            "label": "Out of bounds",
+            "source": "verified_annotation",
+        },
+    )
+    assert bad_coord.status_code == 422
+
+    missing_target = await client.post(
+        f"/api/v1/videos/{video_id}/annotations",
+        json={
+            "timestamp": 1.0,
+            "duration": 5.0,
+            "type": "arrow",
+            "label": "Missing target",
+            "source": "verified_annotation",
+        },
+    )
+    assert missing_target.status_code == 422
+
+    # Valid normalized arrow & zoom_panel
+    arrow_res = await client.post(
+        f"/api/v1/videos/{video_id}/annotations",
+        json={
+            "timestamp": 2.0,
+            "duration": 5.0,
+            "type": "arrow",
+            "category": "anatomy",
+            "target": {"x": 0.52, "y": 0.43},
+            "label": "Illustrative anatomical region",
+            "source": "verified_annotation",
+            "confidence": 1.0,
+        },
+    )
+    assert arrow_res.status_code == 201
+    arrow_id = arrow_res.json()["id"]
+
+    zoom_res = await client.post(
+        f"/api/v1/videos/{video_id}/annotations",
+        json={
+            "timestamp": 3.0,
+            "duration": 4.0,
+            "type": "zoom_panel",
+            "category": "instrument",
+            "target": {"x": 0.3, "y": 0.3, "width": 0.25, "height": 0.25},
+            "label": "Grasper Tip Magnified",
+            "source": "cv_detection",
+            "model_name": "yolo_v8_eval",
+            "confidence": 0.88,
+            "dim_background": True,
+            "zoom_factor": 2.5,
+        },
+    )
+    assert zoom_res.status_code == 201
+
+    # Sync uncertainty-aware callouts when no phases exist -> creates non-spatial callout
+    sync_res = await client.post(f"/api/v1/videos/{video_id}/annotations/sync-callouts")
+    assert sync_res.status_code == 200
+    assert sync_res.json()["items"][0]["type"] == "callout"
+    assert sync_res.json()["items"][0]["target"] is None
+
+    list_res = await client.get(f"/api/v1/videos/{video_id}/annotations")
+    assert list_res.status_code == 200
+    assert list_res.json()["total"] == 3
+
+    del_ann = await client.delete(f"/api/v1/videos/{video_id}/annotations/{arrow_id}")
+    assert del_ann.status_code == 204
