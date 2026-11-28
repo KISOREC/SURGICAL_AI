@@ -1,14 +1,18 @@
-"""Live simulation session, decoupled frame ingestion, Q&A, and recording APIs."""
+"""Live simulation session, decoupled frame ingestion, narration sync, summary, Q&A, and recording APIs."""
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.database.session import get_db
 from app.schemas.simulation import (
+    CurriculumStageDetail,
     SimulationEventRead,
     SimulationFrameIngestResponse,
+    SimulationNarrationCreate,
+    SimulationNarrationRead,
+    SimulationNarrationTimestampUpdate,
     SimulationNoteCreate,
     SimulationQuestionRequest,
     SimulationQuestionResponse,
@@ -16,6 +20,7 @@ from app.schemas.simulation import (
     SimulationSessionCreate,
     SimulationSessionDetailResponse,
     SimulationSessionRead,
+    SimulationSessionSummary,
     SimulationStatusOverview,
 )
 from app.services import simulation_service
@@ -29,6 +34,18 @@ async def get_simulation_status(
 ) -> SimulationStatusOverview:
     """Return instrument adapter readiness, ArUco availability, and frame backpressure policy."""
     return simulation_service.get_simulation_status_overview(settings)
+
+
+@router.get("/curriculum", response_model=list[CurriculumStageDetail])
+async def get_simulation_curriculum(
+    procedure_type: str = Query(default="laparoscopic_cholecystectomy"),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> list[CurriculumStageDetail]:
+    """Return the 7-stage educational curriculum for live simulation instructor teaching."""
+    return await simulation_service.build_curriculum_stage_guide(
+        db, settings, procedure_type=procedure_type
+    )
 
 
 @router.get("/sessions", response_model=list[SimulationSessionRead])
@@ -60,6 +77,16 @@ async def get_simulation_session(
 ) -> SimulationSessionDetailResponse:
     session = await simulation_service.get_session_or_404(db, session_id)
     return await simulation_service.get_session_detail(db, settings, session)
+
+
+@router.get("/sessions/{session_id}/summary", response_model=SimulationSessionSummary)
+async def get_simulation_session_summary(
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> SimulationSessionSummary:
+    session = await simulation_service.get_session_or_404(db, session_id)
+    return await simulation_service.build_session_summary(db, settings, session)
 
 
 @router.post("/sessions/{session_id}/start", response_model=SimulationSessionRead)
@@ -132,6 +159,88 @@ async def get_simulation_frame_image(
         db, settings, session_id, frame_id
     )
     return FileResponse(frame_path, media_type="image/jpeg")
+
+
+@router.post(
+    "/sessions/{session_id}/narration",
+    response_model=SimulationNarrationRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_simulation_narration(
+    session_id: str,
+    payload: SimulationNarrationCreate,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> SimulationNarrationRead:
+    """Create & synthesize a synchronized live instructor narration segment on the session clock."""
+    session = await simulation_service.get_session_or_404(db, session_id)
+    seg = await simulation_service.create_live_narration_segment(
+        db, settings, session, payload
+    )
+    return simulation_service.to_sim_narration_read(seg)
+
+
+@router.patch(
+    "/sessions/{session_id}/narration/{segment_id}",
+    response_model=SimulationNarrationRead,
+)
+async def update_simulation_narration_timestamps(
+    session_id: str,
+    segment_id: str,
+    payload: SimulationNarrationTimestampUpdate,
+    db: AsyncSession = Depends(get_db),
+) -> SimulationNarrationRead:
+    await simulation_service.get_session_or_404(db, session_id)
+    seg = await simulation_service.update_live_narration_timestamps(
+        db, session_id, segment_id, payload
+    )
+    return simulation_service.to_sim_narration_read(seg)
+
+
+@router.get("/sessions/{session_id}/narration/{segment_id}/audio")
+async def get_simulation_narration_audio(
+    session_id: str,
+    segment_id: str,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    wav_path = await simulation_service.get_sim_narration_audio_or_404(
+        db, settings, session_id, segment_id
+    )
+    return FileResponse(wav_path, media_type="audio/wav")
+
+
+@router.get("/sessions/{session_id}/captions.vtt")
+async def get_simulation_captions_vtt(
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> PlainTextResponse:
+    session = await simulation_service.get_session_or_404(db, session_id)
+    vtt = await simulation_service.build_simulation_captions_vtt(db, session)
+    return PlainTextResponse(
+        vtt,
+        media_type="text/vtt",
+        headers={
+            "Content-Disposition": f'attachment; filename="simulation_{session_id[:8]}_captions.vtt"'
+        },
+    )
+
+
+@router.get("/sessions/{session_id}/export-combined")
+async def export_combined_simulation(
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    session = await simulation_service.get_session_or_404(db, session_id)
+    out_path = await simulation_service.export_combined_simulation_video(
+        db, settings, session
+    )
+    return FileResponse(
+        out_path,
+        media_type="video/mp4",
+        filename=f"simulation_{session_id[:8]}_with_narration.mp4",
+    )
 
 
 @router.post(

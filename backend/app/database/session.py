@@ -71,6 +71,22 @@ async def init_db() -> None:
             for col_name, ddl in nar_migrations.items():
                 if col_name not in existing_nar_cols:
                     await conn.execute(text(ddl))
+            sim_cols_result = await conn.execute(text("PRAGMA table_info(simulation_sessions)"))
+            existing_sim_cols = {row[1] for row in sim_cols_result.fetchall()}
+            if "simulation_type" not in existing_sim_cols:
+                await conn.execute(
+                    text(
+                        "ALTER TABLE simulation_sessions ADD COLUMN simulation_type VARCHAR(80) NOT NULL DEFAULT 'box_trainer'"
+                    )
+                )
+            sim_frame_cols = {
+                row[1]
+                for row in (await conn.execute(text("PRAGMA table_info(simulation_frames)"))).fetchall()
+            }
+            if "content_hash" not in sim_frame_cols:
+                await conn.execute(
+                    text("ALTER TABLE simulation_frames ADD COLUMN content_hash VARCHAR(64)")
+                )
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:

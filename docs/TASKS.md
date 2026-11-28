@@ -19,10 +19,10 @@
   - [x] Replaced stale `"Milestone 2"` ingestion wording, added explicit event-count breakdown (`1 ingestion, 60 samples`), and verified audio/TTS failure retention
   - [x] Verified with `pytest` (`8 passed`), `vite build`, live integration script on 2:38 video + new synthetic clip, and real browser DOM verification
 
-- [x] **Milestone 6 — Live Simulation:**
-  - [x] Build experimental webcam / laparoscopic simulator capture page (`frontend/src/pages/LiveSimulationPage.tsx`) keeping display smooth and independent from inference pipeline, with `MediaDevices` permission/selection/disconnect states and `MediaRecorder` replay handoff
-  - [x] Implement low-rate frame sampling (1–3 FPS default, 5 FPS max) + bounded backpressure (`drop_when_busy_keep_latest`) + backend simulation session & frame analysis APIs (`backend/app/surgical_vision/`), optional 2D OpenCV ArUco marker tracking (`DICT_4X4_50`), and honest instrument-model status (`checkpoint_required` when no weights exist)
-  - [x] Implement live Curriculum-Guided instructor panel (`frontend/src/simulation/SimulationInstructorPanel.tsx`) with 4-part evidence distinctions, study notes, Q&A, Web Speech narration controls, and documented ArUco calibration guide (`docs/SIMULATION_ARUCO_GUIDE.md`)
+- [x] **Milestone 6, 6.1 & 6.2 — Live Simulation & Synchronized Instructor Replay:**
+  - [x] Build experimental webcam / laparoscopic simulator capture page (`frontend/src/pages/LiveSimulationPage.tsx`) keeping display smooth and independent from inference pipeline, with `MediaDevices` permission/switching/cleanup (`Stop & Finalize` + page unload closes all tracks) and `MediaRecorder` pause/resume + interrupted recording recovery
+  - [x] Implement low-rate frame sampling (1–3 FPS default, 5 FPS max) + duplicate-frame SHA-256 prevention + bounded 360-frame retention (`drop_when_busy_keep_latest`), clickable Frame Inspector, manifest validation (`Instrument Detection Unavailable`), experimental 2D ArUco tracking (`DICT_4X4_50`), and Post-Session Educational Summary (no competency score)
+  - [x] Implement synchronized Live Simulation Instructor (`SimulationNarrationSegment` shared-clock WAV synthesis + WebVTT captions + pause-on-ask + bookmarks) and Post-Session Learning Mode synchronized video/audio/caption replay (`SyncedSimulationTrackPanel.tsx`), preserving the original camera video across standalone lesson regenerations plus optional combined MP4 export (`ffmpeg` `adelay` + `amix` + `mov_text`)
 
 ## Pending Tasks (Milestone 7)
 

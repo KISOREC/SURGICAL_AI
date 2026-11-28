@@ -7,11 +7,14 @@ import {
   CheckCircle2,
   CircleDot,
   Clock,
+  Download,
+  FileText,
   Film,
   Pause,
   Play,
   PlayCircle,
   RefreshCw,
+  RotateCcw,
   ShieldAlert,
   Square,
   Trash2,
@@ -31,7 +34,11 @@ import {
   uploadSimulationRecording,
 } from '../lib/api'
 import { SimulationInstructorPanel } from '../simulation/SimulationInstructorPanel'
-import type { ArucoMarker2D, SimulationFrameIngestResponse } from '../types/simulation'
+import type {
+  ArucoMarker2D,
+  SimulationFrame,
+  SimulationFrameIngestResponse,
+} from '../types/simulation'
 
 type CameraState =
   | 'idle'
@@ -56,20 +63,32 @@ export function LiveSimulationPage() {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('')
   const [activeCameraLabel, setActiveCameraLabel] = useState<string>('')
+  const [tracksActiveCount, setTracksActiveCount] = useState(0)
 
   const [sessionTitle, setSessionTitle] = useState('Laparoscopic Box Simulator Practice')
   const [procedureType, setProcedureType] = useState('laparoscopic_cholecystectomy')
+  const [simulationType, setSimulationType] = useState('box_trainer')
   const [samplingFps, setSamplingFps] = useState(1.5)
   const [arucoEnabled, setArucoEnabled] = useState(false)
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
   const [displayElapsed, setDisplayElapsed] = useState(0)
+  const elapsedRef = useRef(0)
+  elapsedRef.current = displayElapsed
 
   const [latestMarkers, setLatestMarkers] = useState<ArucoMarker2D[]>([])
+  const [selectedFrame, setSelectedFrame] = useState<SimulationFrame | null>(null)
   const [failedFrames, setFailedFrames] = useState<Record<string, boolean>>({})
 
   const [recordingConsent, setRecordingConsent] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
+  const [isRecordingPaused, setIsRecordingPaused] = useState(false)
   const [recordingError, setRecordingError] = useState<string | null>(null)
+  const [recoverableRecording, setRecoverableRecording] = useState<{
+    sessionId: string
+    blob: Blob
+    filename: string
+    reason: string
+  } | null>(null)
   const [savedLessonUrl, setSavedLessonUrl] = useState<string | null>(null)
 
   const mediaRecorderSupported =
@@ -109,16 +128,25 @@ export function LiveSimulationPage() {
 
   const stopCamera = useCallback(() => {
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      recorderRef.current.stop()
+      try {
+        recorderRef.current.stop()
+      } catch {
+        // Ignore stop errors if track already ended
+      }
     }
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop())
+      streamRef.current.getTracks().forEach((track) => {
+        track.onended = null
+        track.stop()
+      })
       streamRef.current = null
     }
     if (videoRef.current) {
       videoRef.current.srcObject = null
     }
+    setTracksActiveCount(0)
     setIsRecording(false)
+    setIsRecordingPaused(false)
     setActiveCameraLabel('')
     setCameraState('idle')
   }, [])
@@ -135,22 +163,45 @@ export function LiveSimulationPage() {
 
     try {
       const targetId = deviceIdOverride ?? selectedDeviceId
-      const constraints: MediaStreamConstraints = {
-        video: targetId
-          ? { deviceId: { exact: targetId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-          : { width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
+      let stream: MediaStream
+      try {
+        const constraints: MediaStreamConstraints = {
+          video: targetId
+            ? { deviceId: { exact: targetId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+            : { width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        }
+        stream = await navigator.mediaDevices.getUserMedia(constraints)
+      } catch (innerErr: unknown) {
+        if (innerErr instanceof DOMException && innerErr.name === 'OverconstrainedError') {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+        } else {
+          throw innerErr
+        }
       }
-      const stream = await navigator.mediaDevices.getUserMedia(constraints)
+
       streamRef.current = stream
+      setTracksActiveCount(stream.getTracks().length)
       const videoTrack = stream.getVideoTracks()[0]
       if (videoTrack) {
         setActiveCameraLabel(videoTrack.label || 'Connected Camera')
         videoTrack.onended = () => {
+          // Recover partial recording if camera disconnects mid-capture
+          if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+            try {
+              recorderRef.current.stop()
+            } catch {
+              // Fall through cleanly
+            }
+          }
           streamRef.current = null
+          setTracksActiveCount(0)
           setIsRecording(false)
+          setIsRecordingPaused(false)
           setCameraState('disconnected')
-          setCameraError('Camera stream disconnected unexpectedly.')
+          setCameraError(
+            'Camera stream disconnected unexpectedly. Any buffered recording chunks remain available below.',
+          )
         }
       }
       if (videoRef.current) {
@@ -160,6 +211,7 @@ export function LiveSimulationPage() {
       setCameraState('active')
       await refreshDevices()
     } catch (err: unknown) {
+      setTracksActiveCount(0)
       const name = err instanceof DOMException ? err.name : ''
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
         setCameraState('permission_denied')
@@ -171,24 +223,26 @@ export function LiveSimulationPage() {
         setCameraError('No webcam or laparoscopic simulator camera was found.')
       } else {
         setCameraState('device_unavailable')
-        setCameraError(
-          err instanceof Error ? err.message : 'Unable to open camera device.',
-        )
+        setCameraError(err instanceof Error ? err.message : 'Unable to open camera device.')
       }
     }
   }
 
   useEffect(() => {
     void refreshDevices()
-    const handler = () => void refreshDevices()
-    navigator.mediaDevices?.addEventListener?.('devicechange', handler)
+    const deviceHandler = () => void refreshDevices()
+    const unloadHandler = () => stopCamera()
+    navigator.mediaDevices?.addEventListener?.('devicechange', deviceHandler)
+    window.addEventListener('beforeunload', unloadHandler)
+    window.addEventListener('pagehide', unloadHandler)
     return () => {
-      navigator.mediaDevices?.removeEventListener?.('devicechange', handler)
+      navigator.mediaDevices?.removeEventListener?.('devicechange', deviceHandler)
+      window.removeEventListener('beforeunload', unloadHandler)
+      window.removeEventListener('pagehide', unloadHandler)
       stopCamera()
     }
   }, [refreshDevices, stopCamera])
 
-  // Keep elapsed timer ticking smoothly while session is active
   useEffect(() => {
     if (!currentSession) {
       setDisplayElapsed(0)
@@ -209,14 +263,17 @@ export function LiveSimulationPage() {
       createSimulationSession({
         title: sessionTitle,
         procedure_type: procedureType,
+        simulation_type: simulationType,
         camera_label: activeCameraLabel || undefined,
         sampling_fps: samplingFps,
         aruco_enabled: arucoEnabled,
       }),
     onSuccess: (created) => {
       setActiveSessionId(created.id)
+      setSelectedFrame(null)
       setSavedLessonUrl(null)
       setLatestMarkers([])
+      setRecoverableRecording(null)
       void queryClient.invalidateQueries({ queryKey: ['sim-sessions'] })
       void queryClient.invalidateQueries({ queryKey: ['sim-detail', created.id] })
     },
@@ -229,7 +286,19 @@ export function LiveSimulationPage() {
     }: {
       id: string
       action: 'start' | 'pause' | 'resume' | 'stop'
-    }) => transitionSimulationSession(id, action),
+    }) => {
+      if (action === 'pause' && recorderRef.current?.state === 'recording') {
+        recorderRef.current.pause()
+        setIsRecordingPaused(true)
+      } else if (action === 'resume' && recorderRef.current?.state === 'paused') {
+        recorderRef.current.resume()
+        setIsRecordingPaused(false)
+      } else if (action === 'stop') {
+        // Enforce Milestone 6.1 §9: stop camera & recording cleanly when ending session
+        stopCamera()
+      }
+      return transitionSimulationSession(id, action)
+    },
     onSuccess: (updated) => {
       void queryClient.invalidateQueries({ queryKey: ['sim-sessions'] })
       void queryClient.invalidateQueries({ queryKey: ['sim-detail', updated.id] })
@@ -241,6 +310,7 @@ export function LiveSimulationPage() {
     onSuccess: (_res, deletedId) => {
       if (activeSessionId === deletedId) {
         setActiveSessionId(null)
+        setSelectedFrame(null)
       }
       void queryClient.invalidateQueries({ queryKey: ['sim-sessions'] })
     },
@@ -258,24 +328,27 @@ export function LiveSimulationPage() {
     }) => uploadSimulationRecording(sessionId, blob, filename),
     onSuccess: (res) => {
       setSavedLessonUrl(res.lesson_url)
+      setRecoverableRecording(null)
+      setRecordingError(null)
       void queryClient.invalidateQueries({ queryKey: ['videos'] })
       void queryClient.invalidateQueries({ queryKey: ['sim-sessions'] })
       void queryClient.invalidateQueries({ queryKey: ['sim-detail', res.session.id] })
     },
-    onError: (err: unknown) => {
-      setRecordingError(
-        err instanceof Error ? err.message : 'Failed to save simulation recording.',
-      )
+    onError: (err: unknown, vars) => {
+      const msg = err instanceof Error ? err.message : 'Failed to save simulation recording.'
+      setRecordingError(msg)
+      setRecoverableRecording({
+        sessionId: vars.sessionId,
+        blob: vars.blob,
+        filename: vars.filename,
+        reason: msg,
+      })
     },
   })
 
   // Decoupled low-FPS frame sampler: NEVER blocks <video> preview
   useEffect(() => {
-    if (
-      cameraState !== 'active' ||
-      !currentSession ||
-      currentSession.status !== 'active'
-    ) {
+    if (cameraState !== 'active' || !currentSession || currentSession.status !== 'active') {
       return
     }
 
@@ -285,7 +358,6 @@ export function LiveSimulationPage() {
       if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return
 
       if (inFlightRef.current) {
-        // Non-blocking drop policy: count dropped frames instead of queuing
         pendingDroppedRef.current += 1
         return
       }
@@ -302,7 +374,7 @@ export function LiveSimulationPage() {
 
       const droppedToReport = pendingDroppedRef.current
       pendingDroppedRef.current = 0
-      const captureTs = Number(displayElapsed.toFixed(2))
+      const captureTs = Number(elapsedRef.current.toFixed(2))
 
       inFlightRef.current = true
       canvas.toBlob(
@@ -325,7 +397,7 @@ export function LiveSimulationPage() {
               queryKey: ['sim-detail', currentSession.id],
             })
           } catch {
-            // Keep preview running smoothly even if a frame upload fails
+            // Keep preview smooth even if backend frame ingest fails
           } finally {
             inFlightRef.current = false
           }
@@ -336,10 +408,11 @@ export function LiveSimulationPage() {
     }, intervalMs)
 
     return () => window.clearInterval(timer)
-  }, [cameraState, currentSession, displayElapsed, queryClient])
+  }, [cameraState, currentSession, queryClient])
 
   const startRecording = () => {
     setRecordingError(null)
+    setRecoverableRecording(null)
     if (!mediaRecorderSupported) {
       setRecordingError('MediaRecorder is not supported in this browser.')
       return
@@ -355,7 +428,12 @@ export function LiveSimulationPage() {
       return
     }
 
-    const candidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']
+    const candidates = [
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+      'video/mp4',
+    ]
     const mimeType = candidates.find((m) => MediaRecorder.isTypeSupported(m))
     if (!mimeType) {
       setRecordingError('No supported MediaRecorder video codec found in this browser.')
@@ -365,20 +443,36 @@ export function LiveSimulationPage() {
     try {
       recordedChunksRef.current = []
       const recorder = new MediaRecorder(streamRef.current, { mimeType })
+      const recordingSessionId = activeSessionId
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) {
           recordedChunksRef.current.push(e.data)
         }
       }
+      recorder.onerror = () => {
+        setIsRecording(false)
+        const partial = new Blob(recordedChunksRef.current, { type: mimeType })
+        if (partial.size > 0) {
+          const ext = mimeType.includes('mp4') ? 'mp4' : 'webm'
+          setRecoverableRecording({
+            sessionId: recordingSessionId,
+            blob: partial,
+            filename: `recovered_${recordingSessionId.slice(0, 8)}.${ext}`,
+            reason: 'Browser MediaRecorder error triggered partial chunk recovery.',
+          })
+        }
+        setRecordingError('Recording interrupted; partial recording preserved for recovery.')
+      }
       recorder.onstop = () => {
         setIsRecording(false)
+        setIsRecordingPaused(false)
         const blob = new Blob(recordedChunksRef.current, { type: mimeType })
-        if (blob.size > 0 && activeSessionId) {
+        if (blob.size > 0 && recordingSessionId) {
           const ext = mimeType.includes('mp4') ? 'mp4' : 'webm'
           recordingUploadMutation.mutate({
-            sessionId: activeSessionId,
+            sessionId: recordingSessionId,
             blob,
-            filename: `simulation_${activeSessionId.slice(0, 8)}.${ext}`,
+            filename: `simulation_${recordingSessionId.slice(0, 8)}.${ext}`,
           })
         }
       }
@@ -398,16 +492,31 @@ export function LiveSimulationPage() {
     }
   }
 
+  const recentFrames = sessionDetail?.recent_frames ?? []
+  const sessionEvents = sessionDetail?.events ?? []
+  const relatedNotes = selectedFrame
+    ? sessionEvents.filter(
+        (ev) =>
+          Math.abs(ev.timestamp - selectedFrame.timestamp_seconds) <= 5.0 &&
+          ev.verification_status === 'user_note',
+      )
+    : []
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white">
-            Experimental Live Simulation Studio
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold text-white">
+              Experimental Live Simulation Studio
+            </h1>
+            <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+              LIVE SIMULATION MODE
+            </span>
+          </div>
           <p className="mt-1 text-xs text-slate-400">
-            Connect a webcam or laparoscopic box simulator locally. Camera preview stays
-            independent from low-FPS analysis and never transmits externally by default.
+            Local webcam or box-simulator capture. Camera preview stays smooth and independent of
+            low-FPS processing, and no video leaves your computer by default.
           </p>
         </div>
 
@@ -426,13 +535,14 @@ export function LiveSimulationPage() {
             ) : (
               <CameraOff className="h-3.5 w-3.5" />
             )}
-            Camera: {cameraState.replace(/_/g, ' ')}
+            Camera: {cameraState.replace(/_/g, ' ')} •{' '}
+            {tracksActiveCount > 0 ? `${tracksActiveCount} active track` : 'tracks closed'}
           </span>
 
           {isRecording && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/50 bg-rose-500/20 px-3 py-1 font-semibold text-rose-200">
               <CircleDot className="h-3.5 w-3.5 animate-pulse" />
-              RECORDING LOCALLY
+              {isRecordingPaused ? 'REC PAUSED' : 'RECORDING LOCALLY'}
             </span>
           )}
         </div>
@@ -443,11 +553,11 @@ export function LiveSimulationPage() {
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             <p className="font-semibold">
-              Experimental Simulation Mode — Instrument Detector Checkpoint Required
+              Instrument Detection Unavailable (Experimental Simulation Mode)
             </p>
             <p className="mt-0.5 text-amber-200/80">
-              {simStatus.instrument_adapter.reason} This module never assesses clinical
-              competency or surgical safety.
+              {simStatus.instrument_adapter.reason} This platform never computes clinical
+              competency or surgical safety scores.
             </p>
           </div>
         </div>
@@ -513,7 +623,7 @@ export function LiveSimulationPage() {
             </div>
           </div>
 
-          {/* Live Camera Preview + 2D ArUco Overlay */}
+          {/* Live Camera Preview + Experimental 2D ArUco Overlay */}
           <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-800 bg-black">
             <video
               ref={videoRef}
@@ -523,7 +633,6 @@ export function LiveSimulationPage() {
               className="h-full w-full object-contain"
             />
 
-            {/* Optional 2D ArUco Overlay */}
             {cameraState === 'active' && arucoEnabled && latestMarkers.length > 0 && (
               <svg
                 viewBox="0 0 100 100"
@@ -547,7 +656,7 @@ export function LiveSimulationPage() {
                       fontSize="3.2"
                       fontWeight="bold"
                     >
-                      ArUco #{m.marker_id} (2D)
+                      Experimental ArUco #{m.marker_id} (2D only)
                     </text>
                   </g>
                 ))}
@@ -576,12 +685,12 @@ export function LiveSimulationPage() {
             )}
           </div>
 
-          {/* Session Management & Recording Controls */}
+          {/* Create Session & Current Session Controls */}
           <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
                 <VideoIcon className="h-4 w-4 text-cyan-400" />
-                Simulation Session Controls
+                Simulation Session Setup &amp; Controls
               </h2>
               {currentSession && (
                 <div className="flex items-center gap-2">
@@ -596,31 +705,41 @@ export function LiveSimulationPage() {
               )}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <input
                 type="text"
                 value={sessionTitle}
                 onChange={(e) => setSessionTitle(e.target.value)}
-                placeholder="Session title"
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white sm:col-span-2"
+                placeholder="New session title"
+                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
               />
               <select
                 value={procedureType}
                 onChange={(e) => setProcedureType(e.target.value)}
+                aria-label="Procedure type"
                 className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
               >
                 <option value="laparoscopic_cholecystectomy">
                   Laparoscopic Cholecystectomy
                 </option>
-                <option value="laparoscopic_simulation">
-                  Laparoscopic Simulation
-                </option>
+                <option value="laparoscopic_simulation">Laparoscopic Simulation</option>
+              </select>
+              <select
+                value={simulationType}
+                onChange={(e) => setSimulationType(e.target.value)}
+                aria-label="Simulation type"
+                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+              >
+                <option value="box_trainer">Box Trainer</option>
+                <option value="webcam_skill_practice">Webcam Skill Practice</option>
+                <option value="aruco_calibration_rig">ArUco Calibration Rig</option>
+                <option value="laparoscopic_simulator">Physical Laparoscopic Simulator</option>
               </select>
               <select
                 value={samplingFps}
                 onChange={(e) => setSamplingFps(Number(e.target.value))}
+                aria-label="Frame sampling rate"
                 className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
-                title="Frame sampling rate"
               >
                 <option value={1}>Sample 1 FPS</option>
                 <option value={1.5}>Sample 1.5 FPS</option>
@@ -637,7 +756,7 @@ export function LiveSimulationPage() {
                   onChange={(e) => setArucoEnabled(e.target.checked)}
                   className="accent-cyan-400"
                 />
-                Enable experimental 2D OpenCV ArUco marker detection (DICT_4X4_50)
+                Experimental 2D ArUco tracking (DICT_4X4_50 — pixel coords only, not anatomy/instruments)
               </label>
 
               <button
@@ -652,6 +771,24 @@ export function LiveSimulationPage() {
 
             {currentSession && (
               <div className="space-y-3 border-t border-slate-800 pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px]">
+                  <div>
+                    <p className="font-semibold text-white">
+                      Active Session: {currentSession.title}
+                    </p>
+                    <p className="text-slate-400">
+                      ID: <span className="font-mono">{currentSession.id.slice(0, 8)}</span> •{' '}
+                      {currentSession.simulation_type.replace(/_/g, ' ')} • Started:{' '}
+                      {currentSession.started_at
+                        ? new Date(currentSession.started_at).toLocaleTimeString()
+                        : 'Pending'}
+                      {currentSession.ended_at
+                        ? ` • Ended: ${new Date(currentSession.ended_at).toLocaleTimeString()}`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+
                 <div className="flex flex-wrap items-center gap-2">
                   {(currentSession.status === 'created' ||
                     currentSession.status === 'paused') && (
@@ -660,8 +797,7 @@ export function LiveSimulationPage() {
                       onClick={() =>
                         lifecycleMutation.mutate({
                           id: currentSession.id,
-                          action:
-                            currentSession.status === 'created' ? 'start' : 'resume',
+                          action: currentSession.status === 'created' ? 'start' : 'resume',
                         })
                       }
                       className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-emerald-400"
@@ -727,14 +863,14 @@ export function LiveSimulationPage() {
                     </p>
                   </div>
                   <div className="rounded-lg border border-slate-800 bg-slate-950 p-2">
-                    <p className="text-[10px] text-slate-400">ArUco Markers (2D)</p>
+                    <p className="text-[10px] text-slate-400">Experimental ArUco (2D)</p>
                     <p className="font-mono text-sm font-semibold text-emerald-300">
                       {latestMarkers.length}
                     </p>
                   </div>
                 </div>
 
-                {/* Optional Local Recording */}
+                {/* Optional Local Recording + Recovery */}
                 <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/70 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
@@ -744,7 +880,7 @@ export function LiveSimulationPage() {
                         onChange={(e) => setRecordingConsent(e.target.checked)}
                         className="accent-rose-400"
                       />
-                      I consent to local recording (educational simulation only, no patient video)
+                      I consent to local recording (educational simulation only; camera video stays separate from AI audio)
                     </label>
 
                     <div className="flex items-center gap-2">
@@ -777,7 +913,7 @@ export function LiveSimulationPage() {
 
                   {recordingUploadMutation.isPending && (
                     <p className="text-[11px] text-cyan-300">
-                      Saving &amp; processing simulation recording into Lesson Library...
+                      Saving original camera recording, linking synchronized live narration, and processing lesson timeline...
                     </p>
                   )}
 
@@ -788,55 +924,236 @@ export function LiveSimulationPage() {
                     </p>
                   )}
 
+                  {recoverableRecording && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                      <span>
+                        Interrupted recording recovered ({Math.round(recoverableRecording.blob.size / 1024)} KB)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          recordingUploadMutation.mutate({
+                            sessionId: recoverableRecording.sessionId,
+                            blob: recoverableRecording.blob,
+                            filename: recoverableRecording.filename,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded bg-amber-400 px-2.5 py-1 font-semibold text-slate-950 hover:bg-amber-300"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Recover &amp; Upload Partial Recording
+                      </button>
+                    </div>
+                  )}
+
                   {(savedLessonUrl || currentSession.recorded_video_id) && (
-                    <Link
-                      to={
-                        savedLessonUrl || `/lessons/${currentSession.recorded_video_id}`
-                      }
-                      className="inline-flex items-center gap-1.5 rounded bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25"
-                    >
-                      <PlayCircle className="h-3.5 w-3.5" />
-                      Open Saved Simulation Recording in Lesson Workspace
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to={savedLessonUrl || `/lessons/${currentSession.recorded_video_id}`}
+                        className="inline-flex items-center gap-1.5 rounded bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                      >
+                        <PlayCircle className="h-3.5 w-3.5" />
+                        Open Saved Recording in Post-Session Learning Mode
+                      </Link>
+                      <a
+                        href={resolveMediaUrl(
+                          `/api/v1/simulation/sessions/${currentSession.id}/captions.vtt`,
+                        )}
+                        download
+                        className="inline-flex items-center gap-1 rounded border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
+                      >
+                        <FileText className="h-3 w-3" />
+                        Captions (.vtt)
+                      </a>
+                      <a
+                        href={resolveMediaUrl(
+                          `/api/v1/simulation/sessions/${currentSession.id}/export-combined`,
+                        )}
+                        download
+                        className="inline-flex items-center gap-1 rounded border border-cyan-500/40 px-2.5 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/10"
+                      >
+                        <Download className="h-3 w-3" />
+                        Export Combined Video+Audio
+                      </a>
+                    </div>
                   )}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Captured Frame Strip */}
-          {sessionDetail && sessionDetail.recent_frames.length > 0 && (
-            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-4">
+          {/* Click-to-Inspect Captured Frame Strip + Selected Frame Inspector */}
+          {recentFrames.length > 0 && (
+            <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
               <h3 className="flex items-center gap-1.5 text-xs font-semibold text-white">
                 <Film className="h-3.5 w-3.5 text-cyan-400" />
-                Recent Sampled Simulation Frames ({sessionDetail.recent_frames.length})
+                Live Captured Frame Timeline ({recentFrames.length}) — Click a frame to inspect
               </h3>
               <div className="flex gap-2 overflow-x-auto pb-1">
-                {sessionDetail.recent_frames.map((frame) => (
-                  <div
-                    key={frame.id}
-                    className="shrink-0 overflow-hidden rounded-lg border border-slate-800 bg-slate-950"
-                  >
-                    {failedFrames[frame.id] ? (
-                      <div className="flex h-16 w-28 items-center justify-center text-[10px] text-slate-500">
-                        Unavailable
+                {recentFrames.map((frame) => {
+                  const active = selectedFrame?.id === frame.id
+                  return (
+                    <button
+                      key={frame.id}
+                      type="button"
+                      onClick={() => setSelectedFrame(frame)}
+                      className={`shrink-0 overflow-hidden rounded-lg border text-left transition ${
+                        active
+                          ? 'border-cyan-400 ring-1 ring-cyan-400'
+                          : 'border-slate-800 bg-slate-950 hover:border-slate-600'
+                      }`}
+                    >
+                      {failedFrames[frame.id] ? (
+                        <div className="flex h-16 w-28 items-center justify-center text-[10px] text-slate-500">
+                          Unavailable
+                        </div>
+                      ) : (
+                        <img
+                          src={resolveMediaUrl(frame.image_url)}
+                          alt={`Sim frame ${frame.frame_index}`}
+                          onError={() =>
+                            setFailedFrames((prev) => ({ ...prev, [frame.id]: true }))
+                          }
+                          className="h-16 w-28 object-cover"
+                        />
+                      )}
+                      <div className="px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                        #{frame.frame_index} • {frame.timestamp_seconds.toFixed(1)}s
                       </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {selectedFrame && (
+                <div className="grid gap-3 rounded-lg border border-cyan-500/30 bg-slate-950/90 p-3 text-xs sm:grid-cols-3">
+                  <img
+                    src={resolveMediaUrl(selectedFrame.image_url)}
+                    alt={`Selected frame ${selectedFrame.frame_index}`}
+                    className="aspect-video w-full rounded border border-slate-800 object-cover"
+                  />
+                  <div className="space-y-1.5 text-[11px] sm:col-span-2">
+                    <p className="font-semibold text-white">
+                      Frame #{selectedFrame.frame_index} at{' '}
+                      {formatDuration(selectedFrame.timestamp_seconds)} (
+                      {selectedFrame.timestamp_seconds.toFixed(2)}s)
+                    </p>
+                    <p className="text-slate-400">
+                      Resolution: {selectedFrame.width ?? '?'}×{selectedFrame.height ?? '?'} •
+                      Latency: {selectedFrame.processing_ms} ms
+                    </p>
+                    <p className="text-amber-300">
+                      Instrument status:{' '}
+                      {selectedFrame.instrument_status === 'checkpoint_required'
+                        ? 'Instrument Detection Unavailable (checkpoint_required)'
+                        : selectedFrame.instrument_status}
+                    </p>
+                    {selectedFrame.aruco_markers.length > 0 ? (
+                      <p className="text-emerald-300">
+                        Experimental 2D ArUco Markers:{' '}
+                        {selectedFrame.aruco_markers
+                          .map(
+                            (m) =>
+                              `#${m.marker_id} @ (${m.center_normalized.x}, ${m.center_normalized.y})`,
+                          )
+                          .join(', ')}
+                      </p>
                     ) : (
-                      <img
-                        src={resolveMediaUrl(frame.image_url)}
-                        alt={`Sim frame ${frame.frame_index}`}
-                        onError={() =>
-                          setFailedFrames((prev) => ({ ...prev, [frame.id]: true }))
-                        }
-                        className="h-16 w-28 object-cover"
-                      />
+                      <p className="text-slate-500">0 ArUco markers detected in this frame.</p>
                     )}
-                    <div className="px-2 py-0.5 font-mono text-[10px] text-slate-300">
-                      #{frame.frame_index} • {frame.timestamp_seconds.toFixed(1)}s
+                    {relatedNotes.length > 0 && (
+                      <div className="border-t border-slate-800 pt-1">
+                        <p className="font-semibold text-amber-300">Notes near timestamp:</p>
+                        {relatedNotes.map((n) => (
+                          <p key={n.id} className="text-slate-200">
+                            [{formatDuration(n.timestamp)}] {n.educational_explanation}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Chronological Live Events Timeline */}
+          {sessionEvents.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs">
+              <h3 className="font-semibold text-white">
+                Live Session Timeline Events ({sessionEvents.length})
+              </h3>
+              <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-[11px]">
+                {sessionEvents.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-800 bg-slate-950/60 px-2.5 py-1.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-cyan-300">
+                        {formatDuration(ev.timestamp)}
+                      </span>
+                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase text-slate-300">
+                        {ev.event_type.replace(/_/g, ' ')}
+                      </span>
+                      <span className="text-slate-200">{ev.educational_explanation}</span>
                     </div>
+                    <span className="text-[10px] text-slate-500">{ev.verification_status}</span>
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Post-Session Educational Summary Card (when stopped/completed) */}
+          {sessionDetail?.summary && (
+            <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-slate-900 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  Post-Session Simulation Summary
+                </h3>
+                <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300">
+                  Completed • {formatDuration(sessionDetail.summary.duration_seconds)}
+                </span>
+              </div>
+
+              <p className="leading-relaxed text-slate-200">
+                {sessionDetail.summary.educational_learning_summary}
+              </p>
+
+              <div className="grid gap-2 text-[11px] sm:grid-cols-3">
+                <div className="rounded border border-slate-800 bg-slate-950/70 p-2">
+                  <p className="text-slate-400">Frames &amp; Rate</p>
+                  <p className="font-semibold text-white">
+                    {sessionDetail.summary.frames_processed_count} saved /{' '}
+                    {sessionDetail.summary.frames_dropped_count} dropped @{' '}
+                    {sessionDetail.summary.sampling_fps} FPS
+                  </p>
+                </div>
+                <div className="rounded border border-slate-800 bg-slate-950/70 p-2">
+                  <p className="text-slate-400">Experimental ArUco IDs</p>
+                  <p className="font-semibold text-emerald-300">
+                    {sessionDetail.summary.detected_marker_ids.length > 0
+                      ? sessionDetail.summary.detected_marker_ids.join(', ')
+                      : 'None recorded'}
+                  </p>
+                </div>
+                <div className="rounded border border-slate-800 bg-slate-950/70 p-2">
+                  <p className="text-slate-400">Live Narration Logged</p>
+                  <p className="font-semibold text-cyan-300">
+                    {sessionDetail.summary.narration_segments_count} segment(s) (
+                    {sessionDetail.summary.total_narrated_seconds.toFixed(1)}s)
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-amber-200">
+                <strong>AI Status:</strong> {sessionDetail.summary.ai_predictions_summary}
+              </p>
+              <p className="rounded border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-[10px] text-amber-200">
+                {sessionDetail.summary.competency_score_notice}
+              </p>
             </div>
           )}
 
@@ -856,13 +1173,16 @@ export function LiveSimulationPage() {
                   >
                     <button
                       type="button"
-                      onClick={() => setActiveSessionId(s.id)}
+                      onClick={() => {
+                        setActiveSessionId(s.id)
+                        setSelectedFrame(null)
+                      }}
                       className="text-left"
                     >
                       <p className="font-medium text-white">{s.title}</p>
                       <p className="text-[11px] text-slate-400">
-                        {s.status} • {formatDuration(s.elapsed_seconds)} •{' '}
-                        {s.frames_processed_count} frames
+                        {s.status} • {s.simulation_type.replace(/_/g, ' ')} •{' '}
+                        {formatDuration(s.elapsed_seconds)} • {s.frames_processed_count} frames
                       </p>
                     </button>
                     <div className="flex items-center gap-2">
@@ -872,7 +1192,7 @@ export function LiveSimulationPage() {
                           className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-1 text-[11px] text-emerald-300 hover:bg-emerald-500/25"
                         >
                           <CheckCircle2 className="h-3 w-3" />
-                          Replay
+                          Post-Session Replay
                         </Link>
                       )}
                       <button
@@ -894,8 +1214,11 @@ export function LiveSimulationPage() {
         <aside>
           <SimulationInstructorPanel
             sessionId={activeSessionId}
+            sessionStatus={currentSession?.status ?? null}
+            procedureType={currentSession?.procedure_type ?? procedureType}
             elapsedSeconds={displayElapsed}
             evidence={sessionDetail?.evidence_summary ?? null}
+            narrationSegments={sessionDetail?.narration_segments ?? []}
           />
         </aside>
       </div>

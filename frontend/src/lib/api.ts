@@ -17,13 +17,16 @@ import type {
   VideoProcessResponse,
 } from '../types/video'
 import type {
+  CurriculumStageDetail,
   SimulationEvent,
   SimulationFrameIngestResponse,
+  SimulationNarrationSegment,
   SimulationQuestionResponse,
   SimulationRecordingUploadResponse,
   SimulationSession,
   SimulationSessionDetail,
   SimulationStatusOverview,
+  VideoSimulationSync,
 } from '../types/simulation'
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? ''
@@ -258,9 +261,20 @@ export async function fetchSimulationSessions(): Promise<SimulationSession[]> {
   return data
 }
 
+export async function fetchSimulationCurriculum(
+  procedureType = 'laparoscopic_cholecystectomy',
+): Promise<CurriculumStageDetail[]> {
+  const { data } = await apiClient.get<CurriculumStageDetail[]>(
+    '/api/v1/simulation/curriculum',
+    { params: { procedure_type: procedureType } },
+  )
+  return data
+}
+
 export async function createSimulationSession(payload: {
   title: string
   procedure_type: string
+  simulation_type: string
   camera_label?: string
   sampling_fps: number
   aruco_enabled: boolean
@@ -310,9 +324,44 @@ export async function ingestSimulationFrame(
   return data
 }
 
+export async function createSimulationNarration(
+  sessionId: string,
+  payload: {
+    curriculum_stage?: string
+    start_timestamp: number
+    end_timestamp?: number
+    custom_text?: string
+    synthesize_audio?: boolean
+    teaching_mode?: string
+  },
+): Promise<SimulationNarrationSegment> {
+  const { data } = await apiClient.post<SimulationNarrationSegment>(
+    `/api/v1/simulation/sessions/${sessionId}/narration`,
+    payload,
+  )
+  return data
+}
+
+export async function updateSimulationNarrationTimestamps(
+  sessionId: string,
+  segmentId: string,
+  payload: { start_timestamp?: number; end_timestamp: number },
+): Promise<SimulationNarrationSegment> {
+  const { data } = await apiClient.patch<SimulationNarrationSegment>(
+    `/api/v1/simulation/sessions/${sessionId}/narration/${segmentId}`,
+    payload,
+  )
+  return data
+}
+
 export async function createSimulationNote(
   sessionId: string,
-  payload: { timestamp: number; title?: string; note: string },
+  payload: {
+    timestamp: number
+    title?: string
+    note: string
+    kind?: 'study_note' | 'bookmark'
+  },
 ): Promise<SimulationEvent> {
   const { data } = await apiClient.post<SimulationEvent>(
     `/api/v1/simulation/sessions/${sessionId}/events`,
@@ -343,6 +392,15 @@ export async function uploadSimulationRecording(
     `/api/v1/simulation/sessions/${sessionId}/recording`,
     formData,
     { timeout: 180000 },
+  )
+  return data
+}
+
+export async function fetchVideoSimulationSync(
+  videoId: string,
+): Promise<VideoSimulationSync> {
+  const { data } = await apiClient.get<VideoSimulationSync>(
+    `/api/v1/videos/${videoId}/simulation-sync`,
   )
   return data
 }

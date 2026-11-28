@@ -11,12 +11,14 @@ import {
   fetchFrames,
   fetchLesson,
   fetchVideo,
+  fetchVideoSimulationSync,
   formatDuration,
   formatFileSize,
   processVideo,
   updateVideoMetadata,
 } from '../lib/api'
 import { NarrationPlayerPanel } from '../narration/NarrationPlayerPanel'
+import { SyncedSimulationTrackPanel } from '../simulation/SyncedSimulationTrackPanel'
 import { useLessonStore } from '../stores/useLessonStore'
 import { PhaseAnalysisPanel } from '../timeline/PhaseAnalysisPanel'
 import { SurgicalTimeline } from '../timeline/SurgicalTimeline'
@@ -32,6 +34,10 @@ export function LessonWorkspacePage() {
   const [allowDimming, setAllowDimming] = useState(true)
   const [showZoomPanel, setShowZoomPanel] = useState(true)
   const [authoringMode, setAuthoringMode] = useState(false)
+  const [activeCaption, setActiveCaption] = useState<{
+    title: string
+    text: string
+  } | null>(null)
   const [pickedRegion, setPickedRegion] = useState<{
     x: number
     y: number
@@ -70,6 +76,12 @@ export function LessonWorkspacePage() {
   const { data: annotationsData } = useQuery({
     queryKey: ['annotations', videoId],
     queryFn: () => fetchAnnotations(videoId!),
+    enabled: Boolean(videoId),
+  })
+
+  const { data: simSync } = useQuery({
+    queryKey: ['sim-sync', videoId],
+    queryFn: () => fetchVideoSimulationSync(videoId!),
     enabled: Boolean(videoId),
   })
 
@@ -135,7 +147,14 @@ export function LessonWorkspacePage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Lesson Library
           </Link>
-          <h1 className="mt-1 text-xl font-bold text-white">{video.title}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="mt-1 text-xl font-bold text-white">{video.title}</h1>
+            {simSync?.is_live_simulation_recording && (
+              <span className="mt-1 rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">
+                POST-SESSION LEARNING MODE
+              </span>
+            )}
+          </div>
           <p className="text-xs text-slate-400">
             {video.procedure_type.replace(/_/g, ' ')} • {video.original_filename} •{' '}
             {formatFileSize(video.file_size_bytes)}
@@ -192,6 +211,7 @@ export function LessonWorkspacePage() {
           <SurgicalVideoPlayer
             video={video}
             annotations={annotationsData?.items ?? []}
+            activeCaption={activeCaption}
             showOverlays={showOverlays}
             allowDimming={allowDimming}
             showZoomPanel={showZoomPanel}
@@ -229,6 +249,12 @@ export function LessonWorkspacePage() {
         </div>
 
         <aside className="space-y-4">
+          {simSync?.is_live_simulation_recording && (
+            <SyncedSimulationTrackPanel
+              syncData={simSync}
+              onActiveCaptionChange={setActiveCaption}
+            />
+          )}
           <NarrationPlayerPanel videoId={video.id} lesson={lessonData} />
           <StudentQAPanel videoId={video.id} />
           <SelfCheckQuizPanel

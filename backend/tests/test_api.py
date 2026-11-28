@@ -844,3 +844,252 @@ async def test_visual_annotations_validation_and_sync_callouts(test_client) -> N
 
     del_ann = await client.delete(f"/api/v1/videos/{video_id}/annotations/{arrow_id}")
     assert del_ann.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_simulation_manifest_validation_dedup_aruco_edge_cases_and_summary(
+    test_client,
+) -> None:
+    import hashlib
+    import json
+    import cv2
+    import numpy as np
+
+    client, settings, _tmp_path = test_client
+
+    # 1. Invalid manifest rejected honestly without fabricating detections
+    inst_dir = settings.models_path / "instruments"
+    inst_dir.mkdir(parents=True, exist_ok=True)
+    bad_manifest = inst_dir / "manifest.json"
+    bad_manifest.write_text(json.dumps({"task_type": "wrong_task"}), encoding="utf-8")
+    try:
+        st_bad = await client.get("/api/v1/simulation/status")
+        assert st_bad.status_code == 200
+        assert st_bad.json()["instrument_adapter"]["ready"] is False
+        assert st_bad.json()["instrument_adapter"]["status"] == "invalid_checkpoint"
+        assert "Instrument Detection Unavailable" in st_bad.json()["instrument_adapter"]["reason"]
+    finally:
+        bad_manifest.unlink(missing_ok=True)
+
+    # 2. Create session with simulation_type, start, duplicate prevention & >120s timestamp test
+    cr = await client.post(
+        "/api/v1/simulation/sessions",
+        json={
+            "title": "6.1 Audit Session",
+            "procedure_type": "laparoscopic_cholecystectomy",
+            "simulation_type": "aruco_calibration_rig",
+            "sampling_fps": 2.0,
+            "aruco_enabled": True,
+        },
+    )
+    assert cr.status_code == 201
+    sess = cr.json()
+    sid = sess["id"]
+    assert sess["simulation_type"] == "aruco_calibration_rig"
+    assert (await client.post(f"/api/v1/simulation/sessions/{sid}/start")).status_code == 200
+
+    # Blank + occluded low-contrast frame handled gracefully with 0 ArUco markers
+    dim_frame = np.full((240, 320, 3), 24, dtype=np.uint8)
+    dim_frame[90:150, 120:180] = 35
+    ok_d, d_buf = cv2.imencode(".jpg", dim_frame)
+    assert ok_d
+    r_ok = await client.post(
+        f"/api/v1/simulation/sessions/{sid}/frames",
+        data={"timestamp_seconds": "10.0"},
+        files={"file": ("dim.jpg", d_buf.tobytes(), "image/jpeg")},
+    )
+    assert r_ok.status_code == 200 and r_ok.json()["accepted"] is True
+    assert r_ok.json()["frame"]["aruco_markers"] == []
+
+    # Duplicate exact image at nearly identical timestamp is prevented
+    r_dup = await client.post(
+        f"/api/v1/simulation/sessions/{sid}/frames",
+        data={"timestamp_seconds": "10.02"},
+        files={"file": ("dim.jpg", d_buf.tobytes(), "image/jpeg")},
+    )
+    assert r_dup.status_code == 200
+    assert r_dup.json()["dropped"] is True
+    assert r_dup.json()["drop_reason"] == "duplicate_frame_prevented"
+
+    # Real ArUco marker ID 12 at > 120 seconds (2+ minute capture check)
+    canvas = np.full((320, 320, 3), 255, dtype=np.uint8)
+    aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+    mg = cv2.aruco.generateImageMarker(aruco_dict, 12, 160)
+    canvas[80:240, 80:240] = cv2.cvtColor(mg, cv2.COLOR_GRAY2BGR)
+    ok_m, m_buf = cv2.imencode(".jpg", canvas)
+    assert ok_m
+    r_2m = await client.post(
+        f"/api/v1/simulation/sessions/{sid}/frames",
+        data={"timestamp_seconds": "125.5"},
+        files={"file": ("aruco12.jpg", m_buf.tobytes(), "image/jpeg")},
+    )
+    assert r_2m.status_code == 200 and r_2m.json()["accepted"] is True
+    assert r_2m.json()["frame"]["timestamp_seconds"] == 125.5
+    assert r_2m.json()["frame"]["aruco_markers"][0]["marker_id"] == 12
+
+    await client.post(
+        f"/api/v1/simulation/sessions/{sid}/events",
+        json={"timestamp": 125.5, "title": "Marker Check", "note": "Verified at >2min", "kind": "bookmark"},
+    )
+    assert (await client.post(f"/api/v1/simulation/sessions/{sid}/stop")).status_code == 200
+
+    sum_res = await client.get(f"/api/v1/simulation/sessions/{sid}/summary")
+    assert sum_res.status_code == 200
+    summary = sum_res.json()
+    assert summary["frames_processed_count"] == 2
+    assert summary["detected_marker_ids"] == [12]
+    assert "Instrument Detection Unavailable" in summary["ai_predictions_summary"]
+    assert len(summary["student_notes"]) == 1
+    assert "No clinical competency" in summary["competency_score_notice"]
+
+    assert (await client.delete(f"/api/v1/simulation/sessions/{sid}")).status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_synchronized_live_narration_recording_tts_failure_and_non_destructive_lesson(
+    test_client,
+) -> None:
+    import hashlib
+    import subprocess
+
+    client, settings, tmp_path = test_client
+    ffmpeg_bin = resolve_ffmpeg_bin(settings)
+    assert ffmpeg_bin is not None
+
+    # 1. Curriculum endpoint provides 7 structured stages
+    cur_res = await client.get("/api/v1/simulation/curriculum")
+    assert cur_res.status_code == 200
+    stages = cur_res.json()
+    assert len(stages) == 7
+    assert stages[1]["id"] == "calot_triangle_dissection"
+    assert len(stages[1]["relevant_anatomy"]) >= 2
+    assert len(stages[1]["relevant_instruments"]) >= 2
+
+    # 2. Create & start live session
+    sess = (
+        await client.post(
+            "/api/v1/simulation/sessions",
+            json={
+                "title": "6.2 Sync Sim",
+                "procedure_type": "laparoscopic_cholecystectomy",
+                "simulation_type": "box_trainer",
+                "sampling_fps": 1.0,
+            },
+        )
+    ).json()
+    sid = sess["id"]
+    await client.post(f"/api/v1/simulation/sessions/{sid}/start")
+
+    # 3. Record live instructor narration segment (real WAV synthesis) & update end_timestamp
+    nar_res = await client.post(
+        f"/api/v1/simulation/sessions/{sid}/narration",
+        json={
+            "curriculum_stage": "calot_triangle_dissection",
+            "start_timestamp": 0.5,
+            "synthesize_audio": True,
+        },
+    )
+    assert nar_res.status_code == 201, nar_res.text
+    nar = nar_res.json()
+    assert nar["curriculum_stage"] == "calot_triangle_dissection"
+    assert nar["audio_url"] is not None
+    wav_res = await client.get(nar["audio_url"])
+    assert wav_res.status_code == 200
+    assert wav_res.content[:4] == b"RIFF"
+
+    patch_res = await client.patch(
+        f"/api/v1/simulation/sessions/{sid}/narration/{nar['id']}",
+        json={"end_timestamp": 2.4},
+    )
+    assert patch_res.status_code == 200
+    assert patch_res.json()["end_timestamp"] == 2.4
+
+    # 4. Simulate TTS engine failure -> retains transcript + timestamps without failing session
+    old_tts = settings.tts_engine
+    settings.tts_engine = "nonexistent_engine"
+    try:
+        err_nar = await client.post(
+            f"/api/v1/simulation/sessions/{sid}/narration",
+            json={
+                "curriculum_stage": "preparation",
+                "start_timestamp": 2.6,
+                "end_timestamp": 3.5,
+                "synthesize_audio": True,
+            },
+        )
+        assert err_nar.status_code == 201
+        err_data = err_nar.json()
+        assert err_data["audio_url"] is None
+        assert err_data["tts_error"] is not None
+        assert err_data["start_timestamp"] == 2.6
+    finally:
+        settings.tts_engine = old_tts
+
+    # 5. WebVTT captions available
+    vtt_res = await client.get(f"/api/v1/simulation/sessions/{sid}/captions.vtt")
+    assert vtt_res.status_code == 200
+    assert vtt_res.text.startswith("WEBVTT")
+    assert "00:00:00.500 --> 00:00:02.400" in vtt_res.text
+
+    await client.post(f"/api/v1/simulation/sessions/{sid}/stop")
+
+    # 6. Upload simulation recording -> preserves original video & links live narration
+    sim_webm = tmp_path / "sync_rec.webm"
+    subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=teal:s=320x240:d=3",
+            "-c:v",
+            "libvpx",
+            str(sim_webm),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    rec_res = await client.post(
+        f"/api/v1/simulation/sessions/{sid}/recording",
+        files={"file": ("sync_rec.webm", sim_webm.read_bytes(), "video/webm")},
+    )
+    assert rec_res.status_code == 201, rec_res.text
+    vid_id = rec_res.json()["video_id"]
+    assert rec_res.json()["narration_segments_linked"] == 2
+
+    # Hash original stored video file
+    vid_meta = (await client.get(f"/api/v1/videos/{vid_id}")).json()
+    orig_stream = await client.get(f"/api/v1/videos/{vid_id}/stream")
+    assert orig_stream.status_code == 200
+    orig_sha = hashlib.sha256(orig_stream.content).hexdigest()
+
+    # Check simulation-sync endpoint
+    sync_res = await client.get(f"/api/v1/videos/{vid_id}/simulation-sync")
+    assert sync_res.status_code == 200
+    sync_data = sync_res.json()
+    assert sync_data["is_live_simulation_recording"] is True
+    assert len(sync_data["narration_segments"]) == 2
+    assert sync_data["combined_export_url"] is not None
+
+    # Regenerate separate Post-Session Narrated Lesson -> must NOT overwrite original camera video OR live sync track
+    gen1 = await client.post(
+        f"/api/v1/videos/{vid_id}/lesson/generate",
+        json={"synthesize_audio": False, "use_ollama": False},
+    )
+    assert gen1.status_code == 200
+    stream_after = await client.get(f"/api/v1/videos/{vid_id}/stream")
+    assert hashlib.sha256(stream_after.content).hexdigest() == orig_sha
+    sync_after = (await client.get(f"/api/v1/videos/{vid_id}/simulation-sync")).json()
+    assert len(sync_after["narration_segments"]) == 2
+
+    # Combined MP4 export (original video + delayed WAV + soft subtitles)
+    exp_res = await client.get(sync_data["combined_export_url"])
+    assert exp_res.status_code == 200, exp_res.text
+    assert exp_res.headers["content-type"].startswith("video/mp4")
+    assert len(exp_res.content) > 1000
+
+    # Verify deleting exported MP4 cleanup doesn't alter test isolation
+    assert (await client.delete(f"/api/v1/simulation/sessions/{sid}")).status_code == 204
+    assert (await client.delete(f"/api/v1/videos/{vid_id}")).status_code == 204
+

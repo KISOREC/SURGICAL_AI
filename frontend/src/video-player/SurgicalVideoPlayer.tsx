@@ -18,6 +18,7 @@ const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2]
 interface SurgicalVideoPlayerProps {
   video: VideoLesson
   annotations?: VideoAnnotation[]
+  activeCaption?: { title: string; text: string } | null
   showOverlays?: boolean
   allowDimming?: boolean
   showZoomPanel?: boolean
@@ -38,6 +39,7 @@ interface SurgicalVideoPlayerProps {
 export function SurgicalVideoPlayer({
   video,
   annotations = [],
+  activeCaption = null,
   showOverlays = true,
   allowDimming = true,
   showZoomPanel = true,
@@ -193,6 +195,15 @@ export function SurgicalVideoPlayer({
         {playbackError && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/90 p-6 text-center">
             <p className="max-w-md text-sm text-amber-300">{playbackError}</p>
+          </div>
+        )}
+
+        {activeCaption && !playbackError && (
+          <div className="pointer-events-none absolute inset-x-4 bottom-3 z-20 rounded-lg border border-cyan-500/30 bg-slate-950/85 px-3 py-2 text-center shadow-md backdrop-blur-sm">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-cyan-300">
+              {activeCaption.title} (Curriculum-Guided Narration)
+            </p>
+            <p className="mt-0.5 line-clamp-2 text-xs text-white">{activeCaption.text}</p>
           </div>
         )}
       </div>

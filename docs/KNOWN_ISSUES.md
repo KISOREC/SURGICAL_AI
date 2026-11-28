@@ -17,10 +17,11 @@
    - **Impact:** Training and heavy transformer inference cannot run fast locally.
    - **Workaround:** CPU-first runtime (`torch==2.15.0+cpu`); dataset training uses Google Colab or Kaggle (`research/phase_recognition/train_mstcn_cholec80.py`).
 
-## Application Limitations (v0.1 Milestone 6)
+## Application Limitations (v0.1 Milestones 6.1 & 6.2)
 
-- **Phase & Instrument Checkpoints Absent:** No trained Cholec80/CholecT50 weights exist in `models/phase/` or `models/instruments/` yet, so automated visual phase/instrument classification reports `checkpoint_required` and does not inspect pixels.
+- **Phase & Instrument Checkpoints Absent (`Instrument Detection Unavailable`):** No trained Cholec80/CholecT50 weights exist in `models/phase/` or `models/instruments/` yet, so automated visual phase/instrument classification displays `Instrument Detection Unavailable` (`checkpoint_required`) and does not inspect pixels.
 - **ArUco Tracking 2D-Only Without Camera Calibration:** `OpenCVArucoTracker` (`DICT_4X4_50`) detects normalized `[0..1]` 2D corners/centers only (`calibrated_3d_pose=False`); 3D pose or physical simulator skill scoring requires checkerboard camera intrinsics calibration (see `docs/SIMULATION_ARUCO_GUIDE.md`).
-- **Session Input Defaults When Reopening Saved Sessions:** Selecting an existing session from `Saved Simulation Sessions` loads the persisted session's evidence, events, and duration cleanly, while leaving the `"Create New Session"` form title textbox at its default template value for creating new sessions.
-- **Browser Range Abort Log:** Standard HTML5 `<video>` byte-range preloading/seeking logs an expected `net::ERR_ABORTED` on initial cancelled range requests in Chromium network monitors when scrubbing or loading metadata.
+- **Device Switching When Secondary Camera Is Busy in OS:** On multi-camera Windows systems where another local virtual/physical camera source (`HP Wide Vision` or unstarted `OBS Virtual Camera`) is occupied or inactive, Chromium returns `Device in use` (`NotReadableError`), which the UI surfaces safely while letting users switch back to the working camera.
+- **Session Input Defaults When Reopening Saved Sessions:** Selecting an existing session from `Saved Simulation Sessions` loads the persisted session's `Active Session` header, evidence, summary, and duration cleanly, while leaving the `"Create New Session"` form title textbox ready for creating new sessions.
+- **Browser Range & Audio Seek Abort Logs:** Standard HTML5 `<video>` / `<audio>` byte-range preloading and rapid scrubbing log expected `net::ERR_ABORTED` on cancelled range requests in Chromium network monitors.
 - **Quiz Persistence Scope:** Self-check quiz answers persist per video in browser `localStorage` (`surgical_ai_quiz_<videoId>`) rather than a server-side user profile table in v0.1.

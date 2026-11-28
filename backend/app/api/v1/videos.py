@@ -9,8 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.database.session import get_db
 from app.schemas.event import ExtractedFrameListResponse, VideoProcessRequest, VideoProcessResponse
+from app.schemas.simulation import VideoSimulationSyncResponse
 from app.schemas.video import VideoListResponse, VideoMetadataUpdate, VideoRead
-from app.services import processing_service, video_service
+from app.services import processing_service, simulation_service, video_service
 
 router = APIRouter(prefix="/videos", tags=["videos"])
 
@@ -203,3 +204,14 @@ async def get_frame_image(
         db, settings, video_id, frame_id
     )
     return FileResponse(frame_file, media_type="image/jpeg")
+
+
+@router.get("/{video_id}/simulation-sync", response_model=VideoSimulationSyncResponse)
+async def get_video_simulation_sync(
+    video_id: str,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> VideoSimulationSyncResponse:
+    """Return preserved live-simulation synchronized narration & session summary for recorded simulations."""
+    video = await video_service.get_video_or_404(db, video_id)
+    return await simulation_service.get_video_simulation_sync(db, settings, video)

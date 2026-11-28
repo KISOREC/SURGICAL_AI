@@ -8,7 +8,7 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 2. Current Development Stage
 
-- **Active Milestone:** Milestone 6 — Live Simulation (**COMPLETED**)
+- **Active Milestone:** Milestones 6.1 & 6.2 — Live Simulation Reliability & Synchronized Instructor Replay (**COMPLETED**)
 - **Next Milestone:** Milestone 7 — Integration, Hardening & Educator Workflows
 
 ## 3. Completed Features
@@ -19,12 +19,11 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 - **Milestone 4 — AI Surgical Instructor:** `KnowledgeChunk` (`pgvector` + SQLite JSON), cited medical chunks, RAG search/ingestion/review, Ollama/template LLM adapter, structured lesson builder, offline Windows SAPI5 TTS (`pyttsx3`), optional `faster-whisper` audio transcription, timestamped Q&A, self-check MCQs.
 - **Milestone 5 — Intelligent Highlighting:** `VideoAnnotation` normalized `[0..1]` engine, independent SVG/Canvas overlay renderer, live `<canvas>` zoom magnifier, spotlight dimming, non-spatial uncertainty callouts, click-to-annotate studio.
 - **Milestone 5.1 — Reliability & Evidence Audit:** 60/60 frame JPEGs verified, 4-part evidence categories (`frame_extracted`, `frame_inspected`, `ai_predictions`, `educator_verified`), non-timestamped 7-stage `curriculum_guided` separation, Anatomy & 7-MCQ Quiz audit (`a3fb5b9`).
-- **Milestone 6 — Live Simulation Environment:**
-  - Browser `MediaDevices` webcam interface with permission/device selection/immediate stop + disconnect handling.
-  - Persistent `SimulationSession`, `SimulationFrame`, and `SimulationEvent` tables with `created -> active <-> paused -> completed` lifecycle (never completed until explicitly stopped).
-  - Decoupled low-FPS (1–3 FPS default, 5 FPS max) frame sampling pipeline with `inFlightRef` gating, per-session `asyncio.Lock` `drop_when_busy_keep_latest` policy, and bounded retention (`MAX_RETAINED_FRAMES_PER_SESSION = 120`).
-  - Honest `CheckpointInstrumentAdapter` (`checkpoint_required`) and experimental 2D-only `OpenCVArucoTracker` (`DICT_4X4_50`, `calibrated_3d_pose=False`) + `docs/SIMULATION_ARUCO_GUIDE.md`.
-  - Live Curriculum-Guided Instructor (`SimulationInstructorPanel`) with Web Speech controls, study notes, live Q&A, and explicit-consent `MediaRecorder` local recording transcoding via FFmpeg into the Video Lesson pipeline.
+- **Milestones 6, 6.1 & 6.2 — Live Simulation Environment & Synchronized Replay:**
+  - Browser `MediaDevices` webcam interface with device switching, busy/denied error handling, and automatic track closure on `Stop & Finalize` / `beforeunload` / `pagehide`.
+  - Persistent `SimulationSession`, `SimulationFrame` (`content_hash` dedup, bounded 360 frames), `SimulationEvent`, and `SimulationNarrationSegment` tables.
+  - Decoupled low-FPS (1–3 FPS default, 5 FPS max) frame sampling (`inFlightRef` + `asyncio.Lock` `drop_when_busy_keep_latest`), clickable Frame Inspector, manifest validation (`Instrument Detection Unavailable`), experimental 2D ArUco (`DICT_4X4_50`), and Post-Session Educational Summary (`GET /sessions/{id}/summary`).
+  - Synchronized Live Curriculum Instructor (`LIVE SIMULATION MODE`) with WAV synthesis (`tts_engine`), live captions, pause/resume lockstep with `MediaRecorder`, pause-on-ask, bookmarks, interrupted recording chunk recovery, and Post-Session Learning Mode (`POST-SESSION LEARNING MODE`, `SyncedSimulationTrackPanel`) with WebVTT captions and FFmpeg-muxed MP4 export preserving the original video byte-for-byte.
 
 ## 4. Incomplete Features
 
@@ -32,17 +31,17 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 5. Exact Files Created
 
+- Milestone 6.2: `frontend/src/simulation/SyncedSimulationTrackPanel.tsx`.
 - Milestone 6: `backend/app/models/simulation.py`, `backend/app/schemas/simulation.py`, `backend/app/surgical_vision/{instrument_adapter.py,aruco_tracker.py}`, `backend/app/services/simulation_service.py`, `backend/app/api/v1/simulation.py`, `frontend/src/types/simulation.ts`, `frontend/src/simulation/SimulationInstructorPanel.tsx`, `frontend/src/pages/LiveSimulationPage.tsx`, `docs/SIMULATION_ARUCO_GUIDE.md`. (Earlier milestones: See `docs/CHANGELOG.md`.)
 
 ## 6. Exact Files Modified
 
-- Milestone 6: `backend/app/database/session.py`, `backend/app/api/v1/router.py`, `backend/tests/test_api.py`, `frontend/src/lib/api.ts`, `frontend/src/components/Layout.tsx`, `frontend/src/App.tsx`, `docs/{ARCHITECTURE.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md,CHANGELOG.md,AI_HANDOFF.md}`.
+- Milestones 6.1 & 6.2: `backend/app/{models/simulation.py,database/session.py,schemas/simulation.py,surgical_vision/instrument_adapter.py,services/simulation_service.py,api/v1/simulation.py,api/v1/videos.py}`, `backend/tests/test_api.py`, `frontend/src/{types/simulation.ts,lib/api.ts,simulation/SimulationInstructorPanel.tsx,pages/LiveSimulationPage.tsx,video-player/SurgicalVideoPlayer.tsx,pages/LessonWorkspacePage.tsx}`, `README.md`, `docs/{AI_HANDOFF.md,ARCHITECTURE.md,CHANGELOG.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md}`.
 
 ## 7. Architecture Decisions
 
-- **Live Simulation Non-Blocking Capture (`DEC-009`):** All webcam `MediaDevices` and optional `MediaRecorder` access stays in the browser; frame sampling uses a separate timer + backend `asyncio.Lock` drop-when-busy policy so the preview never stalls.
-- **Evidence & Curriculum Separation (`DEC-008`):** `curriculum_guided` segments never invent video timestamps (`is_video_timestamped=False`), and Q&A reports `frame_extracted` / `frame_captured`, `frame_inspected`, `ai_predictions`, and `educator_verified` separately.
-- **Strict visual grounding:** Spatial overlays require `[0..1]` coordinates from `cv_detection`, `segmentation`, or `verified_annotation`; uncertain/unlocalized stages emit non-spatial `callout` cards.
+- **Live Simulation Non-Blocking Capture (`DEC-009`) & Immutable Sync (`DEC-010`):** Camera capture and optional `MediaRecorder` stay local in the browser; frame sampling uses a non-blocking drop policy; original camera video (`storage/videos/{video_id}.mp4`), instructor WAV segments (`storage/narration/sim_{session_id}/`), and post-session standalone lessons (`NarrationSegment`) remain strictly separate, with optional FFmpeg combined export.
+- **Evidence & Curriculum Separation (`DEC-008`):** `curriculum_guided` explanations never claim to observe live camera activity; Q&A and summaries report `Instrument Detection Unavailable` (`checkpoint_required`) and the 4 evidence categories separately.
 
 ## 8. Installed Dependencies
 
@@ -56,10 +55,10 @@ See [docs/DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 10. Commands That Successfully Worked
 
-- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v` (`9 passed in 29.24s`, run with `BypassSandbox: true`)
-- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 7.27s; `dist/assets/index-DB_zLj2B.js`, `401.33 kB`)
-- Live HTTP smoke script against Vite + FastAPI (`http://127.0.0.1:5173`): Milestone 5.1 regression check (`8d0d2a9f-164c-4260-a193-4c8ae90301a4`, 60 frames, 10 lesson segments), ArUco ID 7 detection, `checkpoint_required` evidence, concurrent `simulate_slow_ms=350` backpressure drop, study note + Q&A, `.webm` FFmpeg transcode handoff (`201`), and cleanup.
-- Browser subagent verification (`http://127.0.0.1:5173/simulation`, `/`, and `/lessons/8d0d2a9f-164c-4260-a193-4c8ae90301a4`).
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v` (`11 passed in 37.37s`, run with `BypassSandbox: true`)
+- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 8.01s; `dist/assets/index-DpZJG3IO.js`, `427.39 kB`)
+- Live HTTP smoke script (`verify_live_m61_m62.py`) against `http://127.0.0.1:5173`: verified 7-stage curriculum, `Instrument Detection Unavailable`, SHA-256 duplicate prevention, `124.0s` frame timestamp, ArUco ID 7, live WAV synthesis (`RIFF`), post-session summary, `.webm` transcode handoff, SHA-256 original video invariance, FFmpeg combined MP4 export (`25415` bytes), and Milestone 5.1 regression.
+- Browser subagent verification (`http://127.0.0.1:5173/simulation`, `/lessons/{video_id}`, and `/`): 2+ minute live capture (`02:14`, `88 saved / 8 dropped @ 1.5 FPS`), device switching, synchronized pause/resume, Stage 2 WAV narration (`00:20–02:14`), Q&A/notes/bookmarks, frame inspector, auto-closed camera tracks, reload persistence, Post-Session Learning Mode caption overlay & timeline seek, non-destructive `Generate Narrated Lesson` (`10 segments`), clean delete, and 0 console errors.
 
 ## 11. Commands That Failed
 
@@ -112,7 +111,8 @@ Begin **Milestone 7 — Integration, Hardening & Educator Workflows**:
 
 - Branch: `master`
 - Latest commits:
-  - Milestone 6 commit pending right after this doc update
+  - Milestones 6.1 & 6.2 commit pending right after this doc update
+  - `696969c` — `feat(milestone-6): add live simulation environment, decoupled frame pipeline, and 2D ArUco interface`
   - `a3fb5b9` — Milestone 5.1 reliability, evidence validation & educational quality audit
   - `2787a9d` — `fix(ux): fix storage path, auto-process uploads, add Whisper grounding & 7-stage curriculum narration`
   - `5ae11a5` — `feat(milestone-5): add normalized visual annotation engine, zoom panel, and spotlight overlays`

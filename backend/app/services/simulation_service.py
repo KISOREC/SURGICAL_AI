@@ -1,9 +1,10 @@
-"""Live simulation session management, bounded frame processing, Q&A, and recording handoff."""
+"""Live simulation session management, bounded frame processing, live narration sync, summary, Q&A, and recording handoff."""
 
 from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
+import hashlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,27 +15,41 @@ import aiofiles
 import cv2
 import numpy as np
 from fastapi import HTTPException, UploadFile, status
-from sqlalchemy import delete, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.medical_knowledge.retriever import retrieve_knowledge
+from app.models.annotation import VideoAnnotation
 from app.models.event import SurgicalEvent
-from app.models.simulation import SimulationEvent, SimulationFrame, SimulationSession
+from app.models.simulation import (
+    SimulationEvent,
+    SimulationFrame,
+    SimulationNarrationSegment,
+    SimulationSession,
+)
 from app.models.video import Video
+from app.narration.tts_engine import TTSEngineError, get_tts_adapter
+from app.phase_recognition.taxonomy import CHOLEC80_PHASES, PHASE_BY_ID
 from app.schemas.instructor import KnowledgeReference
 from app.schemas.simulation import (
+    CurriculumStageDetail,
     SimulationEventRead,
     SimulationEvidenceSummary,
     SimulationFrameIngestResponse,
     SimulationFrameRead,
+    SimulationNarrationCreate,
+    SimulationNarrationRead,
+    SimulationNarrationTimestampUpdate,
     SimulationNoteCreate,
     SimulationQuestionResponse,
     SimulationRecordingUploadResponse,
     SimulationSessionCreate,
     SimulationSessionDetailResponse,
     SimulationSessionRead,
+    SimulationSessionSummary,
     SimulationStatusOverview,
+    VideoSimulationSyncResponse,
 )
 from app.services import processing_service
 from app.services.instructor_service import (
@@ -53,11 +68,85 @@ from app.surgical_vision.aruco_tracker import OpenCVArucoTracker
 from app.surgical_vision.instrument_adapter import CheckpointInstrumentAdapter
 from app.video_processing.ffmpeg_service import resolve_ffmpeg_bin
 
-MAX_RETAINED_FRAMES_PER_SESSION = 120
+MAX_RETAINED_FRAMES_PER_SESSION = 360  # Up to 3 FPS x 120s without unbounded accumulation
+RECENT_FRAMES_RETURN_LIMIT = 120
 MAX_SIM_FRAME_BYTES = 5 * 1024 * 1024  # 5 MiB per sampled JPEG frame
 MAX_RECORDING_BYTES = 512 * 1024 * 1024  # 512 MiB cap for local browser recordings
 
 _SESSION_LOCKS: dict[str, asyncio.Lock] = {}
+
+STAGE_METADATA: dict[str, dict[str, object]] = {
+    "preparation": {
+        "anatomy": ["Anterior abdominal wall", "Falciform ligament", "Gallbladder fundus", "Subhepatic space"],
+        "instruments": ["Laparoscope (30-degree angled camera)", "Atraumatic grasping forceps", "Trocar ports"],
+        "why_it_matters": "Safe trocar entry, camera orientation, and atraumatic fundal retraction establish the visual corridor before any deep dissection begins.",
+        "terminology": ["Pneumoperitoneum", "Laparoscopic triangulation", "Fundal cephalad traction"],
+        "questions": [
+            "Why does cephalad traction on the fundus open the subhepatic corridor?",
+            "What landmarks orient the 30-degree laparoscope at initial inspection?",
+        ],
+    },
+    "calot_triangle_dissection": {
+        "anatomy": ["Hepatocystic (Calot) triangle", "Cystic duct", "Cystic artery", "Common hepatic duct", "Cystic plate", "Rouviere's sulcus"],
+        "instruments": ["Maryland dissector", "Atraumatic grasper", "Monopolar L-hook"],
+        "why_it_matters": "Clearing fat and fibrous tissue in the hepatocystic triangle above Rouviere's sulcus is essential to verify the Critical View of Safety and avoid common bile duct misidentification.",
+        "terminology": ["Hepatocystic triangle vs. Calot's original triangle", "Critical View of Safety (CVS)", "Lateral-inferior infundibular traction"],
+        "questions": [
+            "What three criteria define the Critical View of Safety?",
+            "How does hepatocystic triangle superior border differ from Calot's original 1891 triangle?",
+        ],
+    },
+    "clipping_cutting": {
+        "anatomy": ["Cystic duct (isolated)", "Cystic artery (isolated)", "Gallbladder infundibulum"],
+        "instruments": ["Endoscopic clip applier", "Laparoscopic endoshears (scissors)", "Atraumatic grasper"],
+        "why_it_matters": "Irreversible ductal or arterial division may occur only after confirming only two tubular structures enter the gallbladder; premature clipping causes major biliary/vascular injury.",
+        "terminology": ["Proximal and distal clip placement", "Zero-thermal cold division", "Critical View double-check"],
+        "questions": [
+            "Why are cold laparoscopic scissors preferred over monopolar energy near the cystic duct?",
+            "What structures must be unequivocally traced to the gallbladder wall before clipping?",
+        ],
+    },
+    "gallbladder_dissection": {
+        "anatomy": ["Cystic plate (liver bed)", "Gallbladder serosa", "Retrograde dissection plane"],
+        "instruments": ["Monopolar L-hook", "Spatula coagulator", "Atraumatic grasper"],
+        "why_it_matters": "Staying in the avascular subserosal plane on the cystic plate minimizes hepatic parenchyma bleeding, gallbladder perforation, and stone spillage.",
+        "terminology": ["Retrograde (infundibulum-to-fundus) dissection", "Cystic plate plane", "Traction-countertraction"],
+        "questions": [
+            "Why is avoiding deep entry into hepatic parenchyma critical during bed dissection?",
+            "How does continuous countertraction expose the subserosal plane?",
+        ],
+    },
+    "gallbladder_packaging": {
+        "anatomy": ["Divided gallbladder specimen", "Right upper quadrant subhepatic space"],
+        "instruments": ["Endoscopic specimen retrieval bag", "Grasping forceps"],
+        "why_it_matters": "Securing the resected gallbladder inside a retrieval bag prevents bile or gallstone contamination of peritoneal planes and port-site tissues.",
+        "terminology": ["Endobag containment", "Port-site contamination prevention", "Direct visual deployment"],
+        "questions": [
+            "Why must the specimen bag remain completely within laparoscopic camera view while loading?",
+            "What risks arise if gallstones spill freely in the peritoneal cavity?",
+        ],
+    },
+    "cleaning_coagulation": {
+        "anatomy": ["Gallbladder fossa (liver bed)", "Clipped cystic duct & artery stumps", "Subhepatic Morison pouch"],
+        "instruments": ["Suction-irrigator", "Monopolar hook / bipolar forceps"],
+        "why_it_matters": "Final irrigation and low-energy inspection verify secure clip seating, bile-leak absence, and meticulous hemostasis before desufflation.",
+        "terminology": ["Pneumoperitoneum hemostasis check", "Suction-irrigation", "Subhepatic inspection"],
+        "questions": [
+            "Why should bleeding be checked both under insufflation pressure and as pressure lowers?",
+            "What two stumps require deliberate visual inspection for bile or blood oozing?",
+        ],
+    },
+    "gallbladder_retraction": {
+        "anatomy": ["Umbilical / epigastric fascial defect", "Abdominal wall port layers"],
+        "instruments": ["Retrieval bag drawstring", "Fascial closure needle/sutures", "Laparoscope"],
+        "why_it_matters": "Controlled specimen extraction under direct vision prevents fascial entrapment and reduces port-site hernia or wound infection risk.",
+        "terminology": ["Visualized port extraction", "Pneumoperitoneum evacuation", "Fascial port closure"],
+        "questions": [
+            "Why are trocars removed under direct camera visualization at completion?",
+            "Which trocar sites typically require fascial closure to prevent incisional hernia?",
+        ],
+    },
+}
 
 
 def _get_session_lock(session_id: str) -> asyncio.Lock:
@@ -95,6 +184,7 @@ def to_session_read(session: SimulationSession) -> SimulationSessionRead:
         id=session.id,
         title=session.title,
         procedure_type=session.procedure_type,
+        simulation_type=getattr(session, "simulation_type", "box_trainer") or "box_trainer",
         camera_label=session.camera_label,
         status=session.status,  # type: ignore[arg-type]
         sampling_fps=session.sampling_fps,
@@ -149,6 +239,32 @@ def to_sim_event_read(ev: SimulationEvent) -> SimulationEventRead:
     )
 
 
+def to_sim_narration_read(seg: SimulationNarrationSegment) -> SimulationNarrationRead:
+    return SimulationNarrationRead(
+        id=seg.id,
+        session_id=seg.session_id,
+        video_id=seg.video_id,
+        order_index=seg.order_index,
+        curriculum_stage=seg.curriculum_stage,
+        title=seg.title,
+        script_text=seg.script_text,
+        start_timestamp=seg.start_timestamp,
+        end_timestamp=seg.end_timestamp,
+        audio_duration_seconds=seg.audio_duration_seconds,
+        audio_url=(
+            f"/api/v1/simulation/sessions/{seg.session_id}/narration/{seg.id}/audio"
+            if seg.audio_path
+            else None
+        ),
+        tts_engine=seg.tts_engine,
+        tts_error=seg.tts_error,
+        teaching_mode=seg.teaching_mode,
+        source_references=seg.source_references or [],
+        evidence_classification=seg.evidence_classification,
+        created_at=seg.created_at,
+    )
+
+
 def get_simulation_status_overview(settings: Settings) -> SimulationStatusOverview:
     inst = CheckpointInstrumentAdapter(settings).get_status()
     aruco = OpenCVArucoTracker()
@@ -167,10 +283,11 @@ def get_simulation_status_overview(settings: Settings) -> SimulationStatusOvervi
         frame_drop_policy=(
             "Non-blocking single-slot backpressure: frames arriving while the sampler is busy "
             "are dropped and counted so the browser camera preview never stalls. Retention capped "
-            f"at {MAX_RETAINED_FRAMES_PER_SESSION} frames per session."
+            f"at {MAX_RETAINED_FRAMES_PER_SESSION} frames per session with duplicate-hash prevention."
         ),
         default_sampling_fps=1.5,
         max_sampling_fps=5.0,
+        max_retained_frames=MAX_RETAINED_FRAMES_PER_SESSION,
         educational_disclaimer=EDUCATIONAL_DISCLAIMER,
     )
 
@@ -188,7 +305,7 @@ def build_evidence_summary(
         frame_captured = [
             f"Latest frame #{latest_frame.frame_index} captured at {latest_frame.timestamp_seconds:.2f}s "
             f"({session.frames_processed_count} processed, {session.frames_dropped_count} dropped). "
-            "Frame captured; automated surgical instrument/phase interpretation is unavailable unless a model is loaded."
+            "Frame capture confirms raw pixel availability only; no surgical phase or anatomy is inferred."
         ]
     else:
         frame_captured = [
@@ -201,7 +318,7 @@ def build_evidence_summary(
             ids = [str(m.get("marker_id")) for m in latest_frame.aruco_markers]
             frame_inspected.append(
                 f"OpenCV ArUco detector ({OpenCVArucoTracker().dictionary_name}) inspected frame "
-                f"#{latest_frame.frame_index} at {latest_frame.timestamp_seconds:.2f}s and found 2D marker ID(s): {', '.join(ids)} (uncalibrated 2D only)."
+                f"#{latest_frame.frame_index} at {latest_frame.timestamp_seconds:.2f}s and found 2D marker ID(s): {', '.join(ids)} (experimental uncalibrated 2D only)."
             )
         else:
             frame_inspected.append(
@@ -210,11 +327,11 @@ def build_evidence_summary(
             )
     if not inst_status.ready:
         frame_inspected.append(
-            "Surgical instrument & anatomy detector did NOT inspect frames (checkpoint_required)."
+            "Instrument Detection Unavailable: surgical instrument & anatomy detector did NOT inspect frames (checkpoint_required)."
         )
 
     ai_predictions = [
-        f"Instrument detector status: {inst_status.status} — {inst_status.reason}"
+        f"Instrument Detection Unavailable ({inst_status.status}): {inst_status.reason}"
         if not inst_status.ready
         else f"Instrument detector ready: {inst_status.adapter_name} ({inst_status.model_version})."
     ]
@@ -238,12 +355,182 @@ def build_evidence_summary(
     )
 
 
+async def build_curriculum_stage_guide(
+    db: AsyncSession, settings: Settings, procedure_type: str = "laparoscopic_cholecystectomy"
+) -> list[CurriculumStageDetail]:
+    """Return the structured 7-stage educational curriculum for Live Simulation Mode."""
+    items: list[CurriculumStageDetail] = []
+    for idx, phase_def in enumerate(CHOLEC80_PHASES):
+        meta = STAGE_METADATA.get(phase_def.id, {})
+        rk = await retrieve_knowledge(
+            db,
+            settings,
+            query=f"{phase_def.display_name} anatomy instruments purpose terminology",
+            procedure_type=procedure_type,
+            phase_id=phase_def.id,
+            limit=2,
+        )
+        refs = _dedupe_references(rk)
+        items.append(
+            CurriculumStageDetail(
+                stage_index=idx + 1,
+                id=phase_def.id,
+                display_name=phase_def.display_name,
+                what_it_covers=phase_def.educational_summary,
+                why_it_matters=str(meta.get("why_it_matters", phase_def.educational_summary)),
+                relevant_anatomy=list(meta.get("anatomy", [])),  # type: ignore[arg-type]
+                relevant_instruments=list(meta.get("instruments", [])),  # type: ignore[arg-type]
+                key_terminology=list(meta.get("terminology", [])),  # type: ignore[arg-type]
+                learning_questions=list(meta.get("questions", [])),  # type: ignore[arg-type]
+                references=refs,
+                teaching_mode="curriculum_guided",
+                non_visual_notice=(
+                    "Curriculum-guided educational reference only — this instructor does not see or interpret live webcam activity."
+                ),
+            )
+        )
+    return items
+
+
+async def build_session_summary(
+    db: AsyncSession, settings: Settings, session: SimulationSession
+) -> SimulationSessionSummary:
+    """Compile an honest post-session educational summary (no clinical competency score)."""
+    frames_res = await db.execute(
+        select(SimulationFrame).where(SimulationFrame.session_id == session.id)
+    )
+    all_frames = list(frames_res.scalars().all())
+    events_res = await db.execute(
+        select(SimulationEvent)
+        .where(SimulationEvent.session_id == session.id)
+        .order_by(SimulationEvent.timestamp.asc())
+    )
+    all_events = list(events_res.scalars().all())
+    nar_res = await db.execute(
+        select(SimulationNarrationSegment)
+        .where(SimulationNarrationSegment.session_id == session.id)
+        .order_by(SimulationNarrationSegment.start_timestamp.asc(), SimulationNarrationSegment.order_index.asc())
+    )
+    nar_segs = list(nar_res.scalars().all())
+
+    marker_ids: set[int] = set()
+    aruco_events_count = 0
+    for f in all_frames:
+        for m in f.aruco_markers or []:
+            if "marker_id" in m:
+                marker_ids.add(int(m["marker_id"]))
+    for ev in all_events:
+        if ev.event_type == "aruco_marker_detected":
+            aruco_events_count += 1
+
+    notes = [
+        {
+            "id": ev.id,
+            "timestamp": ev.timestamp,
+            "kind": ev.event_type,
+            "title": (ev.observations[0].get("title") if ev.observations else None),
+            "note": ev.educational_explanation,
+        }
+        for ev in all_events
+        if ev.verification_status == "user_note"
+    ]
+
+    educator_anns: list[dict] = []
+    if session.recorded_video_id:
+        ann_res = await db.execute(
+            select(VideoAnnotation)
+            .where(VideoAnnotation.video_id == session.recorded_video_id)
+            .order_by(VideoAnnotation.timestamp.asc())
+        )
+        for a in ann_res.scalars().all():
+            educator_anns.append(
+                {
+                    "id": a.id,
+                    "timestamp": a.timestamp,
+                    "type": a.type,
+                    "category": a.category,
+                    "label": a.label,
+                    "source": a.source,
+                }
+            )
+
+    inst_status = CheckpointInstrumentAdapter(settings).get_status()
+    ai_summary = (
+        f"Instrument Detection Unavailable ({inst_status.status}): {inst_status.reason}"
+        if not inst_status.ready
+        else f"Active model {inst_status.adapter_name} ({inst_status.model_version})"
+    )
+
+    stages_covered = list(
+        dict.fromkeys(
+            seg.title for seg in nar_segs if seg.curriculum_stage
+        )
+    )
+    total_nar_sec = round(
+        sum(
+            max(0.0, (seg.end_timestamp - seg.start_timestamp))
+            if seg.end_timestamp is not None
+            else (seg.audio_duration_seconds or 0.0)
+            for seg in nar_segs
+        ),
+        2,
+    )
+
+    duration = _compute_live_elapsed(session)
+    learning_summary = (
+        f"Completed simulation session '{session.title}' ({session.simulation_type.replace('_', ' ')}) "
+        f"focusing on {session.procedure_type.replace('_', ' ')} for {duration:.1f}s. "
+        f"Captured {session.frames_processed_count} sampled frame(s) ({session.frames_dropped_count} dropped via backpressure), "
+        f"recorded {len(notes)} student note(s)/bookmark(s), and delivered {len(nar_segs)} curriculum-guided narration segment(s)."
+    )
+
+    unavailable = []
+    if not inst_status.ready:
+        unavailable.append("Automated surgical instrument detection (checkpoint_required)")
+    unavailable.append("Automated live surgical phase recognition (checkpoint_required)")
+    if not session.aruco_enabled:
+        unavailable.append("Experimental 2D ArUco tracking (disabled in session config)")
+
+    limitations = [
+        "Educational and simulation practice only; never valid for clinical navigation or supervision.",
+        "Curriculum explanations reflect textbook medical knowledge, not visual interpretation of live camera feeds.",
+        "2D ArUco tracking reports uncalibrated pixel coordinates only (3D pose requires checkerboard intrinsics).",
+    ]
+
+    return SimulationSessionSummary(
+        session_id=session.id,
+        title=session.title,
+        procedure_type=session.procedure_type,
+        simulation_type=getattr(session, "simulation_type", "box_trainer") or "box_trainer",
+        duration_seconds=duration,
+        started_at=session.started_at,
+        ended_at=session.ended_at,
+        frames_captured_count=session.frames_captured_count,
+        frames_processed_count=session.frames_processed_count,
+        frames_dropped_count=session.frames_dropped_count,
+        sampling_fps=session.sampling_fps,
+        aruco_enabled=session.aruco_enabled,
+        detected_marker_ids=sorted(marker_ids),
+        aruco_detection_events_count=aruco_events_count,
+        ai_predictions_summary=ai_summary,
+        student_notes=notes,
+        educator_annotations=educator_anns,
+        narration_segments_count=len(nar_segs),
+        total_narrated_seconds=total_nar_sec,
+        curriculum_stages_covered=stages_covered,
+        educational_learning_summary=learning_summary,
+        known_limitations=limitations,
+        unavailable_features=unavailable,
+    )
+
+
 async def create_session(
     db: AsyncSession, payload: SimulationSessionCreate
 ) -> SimulationSession:
     session = SimulationSession(
         title=payload.title.strip() or "Laparoscopic Simulation Practice",
         procedure_type=payload.procedure_type.strip() or "laparoscopic_cholecystectomy",
+        simulation_type=payload.simulation_type.strip() or "box_trainer",
         camera_label=payload.camera_label.strip() if payload.camera_label else None,
         status="created",
         sampling_fps=payload.sampling_fps,
@@ -414,7 +701,7 @@ async def get_session_detail(
         select(SimulationFrame)
         .where(SimulationFrame.session_id == session.id)
         .order_by(SimulationFrame.timestamp_seconds.desc(), SimulationFrame.frame_index.desc())
-        .limit(30)
+        .limit(RECENT_FRAMES_RETURN_LIMIT)
     )
     recent_frames = list(reversed(list(frames_res.scalars().all())))
 
@@ -424,12 +711,30 @@ async def get_session_detail(
         .order_by(SimulationEvent.timestamp.asc(), SimulationEvent.created_at.asc())
     )
     events = list(events_res.scalars().all())
+
+    nar_res = await db.execute(
+        select(SimulationNarrationSegment)
+        .where(SimulationNarrationSegment.session_id == session.id)
+        .order_by(
+            SimulationNarrationSegment.start_timestamp.asc(),
+            SimulationNarrationSegment.order_index.asc(),
+        )
+    )
+    narration_segments = [to_sim_narration_read(seg) for seg in nar_res.scalars().all()]
+
     evidence = build_evidence_summary(settings, session, recent_frames, events)
+    summary = (
+        await build_session_summary(db, settings, session)
+        if session.status == "completed"
+        else None
+    )
     return SimulationSessionDetailResponse(
         session=to_session_read(session),
         recent_frames=[to_sim_frame_read(f) for f in recent_frames],
         events=[to_sim_event_read(e) for e in events],
+        narration_segments=narration_segments,
         evidence_summary=evidence,
+        summary=summary,
     )
 
 
@@ -442,7 +747,7 @@ async def ingest_simulation_frame(
     client_dropped_delta: int = 0,
     simulate_slow_ms: int = 0,
 ) -> SimulationFrameIngestResponse:
-    """Process a single sampled simulation frame with non-blocking drop policy."""
+    """Process a single sampled simulation frame with non-blocking drop policy and duplicate prevention."""
     if client_dropped_delta > 0:
         session.frames_dropped_count += client_dropped_delta
         session.frames_captured_count += client_dropped_delta
@@ -465,7 +770,6 @@ async def ingest_simulation_frame(
 
     lock = _get_session_lock(session.id)
     if lock.locked():
-        # Backpressure drop policy: never queue behind slow processing
         await file.close()
         session.frames_dropped_count += 1
         session.frames_captured_count += 1
@@ -493,6 +797,34 @@ async def ingest_simulation_frame(
 
         if simulate_slow_ms > 0:
             await asyncio.sleep(min(simulate_slow_ms, 2000) / 1000.0)
+
+        frame_hash = hashlib.sha256(raw).hexdigest()
+        rounded_ts = round(max(0.0, timestamp_seconds), 3)
+
+        # Duplicate-frame prevention: prevent identical repeated burst uploads at the same timestamp
+        dup_res = await db.execute(
+            select(SimulationFrame)
+            .where(
+                SimulationFrame.session_id == session.id,
+                SimulationFrame.content_hash == frame_hash,
+                func.abs(SimulationFrame.timestamp_seconds - rounded_ts) < 0.08,
+            )
+            .limit(1)
+        )
+        if dup_res.scalar_one_or_none() is not None:
+            session.frames_dropped_count += 1
+            session.frames_captured_count += 1
+            await db.commit()
+            await db.refresh(session)
+            detail = await get_session_detail(db, settings, session)
+            return SimulationFrameIngestResponse(
+                accepted=False,
+                dropped=True,
+                drop_reason="duplicate_frame_prevented",
+                frame=None,
+                session=detail.session,
+                evidence_summary=detail.evidence_summary,
+            )
 
         def _decode_and_analyze():
             arr = np.frombuffer(raw, dtype=np.uint8)
@@ -525,20 +857,34 @@ async def ingest_simulation_frame(
         width, height = dims
         inst_status = CheckpointInstrumentAdapter(settings).get_status()
 
+        max_idx_res = await db.execute(
+            select(func.max(SimulationFrame.frame_index)).where(
+                SimulationFrame.session_id == session.id
+            )
+        )
+        current_max = max_idx_res.scalar_one_or_none()
+        next_idx = (current_max + 1) if current_max is not None else 0
+
         sim_frames_dir = settings.frames_dir / f"sim_{session.id}"
-        sim_frames_dir.mkdir(parents=True, exist_ok=True)
-        next_idx = session.frames_processed_count
         filename = f"sim_{next_idx:05d}.jpg"
         dest_path = sim_frames_dir / filename
-        async with aiofiles.open(dest_path, "wb") as out_f:
-            await out_f.write(raw)
+        try:
+            sim_frames_dir.mkdir(parents=True, exist_ok=True)
+            async with aiofiles.open(dest_path, "wb") as out_f:
+                await out_f.write(raw)
+        except OSError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_507_INSUFFICIENT_STORAGE,
+                detail=f"Failed to persist sampled simulation frame to local storage: {exc}",
+            ) from exc
 
         elapsed_ms = round((time.perf_counter() - start_t) * 1000.0, 2)
         frame_row = SimulationFrame(
             session_id=session.id,
             frame_index=next_idx,
-            timestamp_seconds=round(timestamp_seconds, 3),
+            timestamp_seconds=rounded_ts,
             storage_path=f"frames/sim_{session.id}/{filename}",
+            content_hash=frame_hash,
             width=width,
             height=height,
             processing_ms=elapsed_ms,
@@ -555,12 +901,12 @@ async def ingest_simulation_frame(
             db.add(
                 SimulationEvent(
                     session_id=session.id,
-                    timestamp=round(timestamp_seconds, 3),
+                    timestamp=rounded_ts,
                     event_type="aruco_marker_detected",
                     procedure=session.procedure_type,
                     observations=[{"kind": "aruco_2d", "markers": markers}],
                     educational_explanation=(
-                        f"Detected {len(markers)} 2D ArUco marker(s) (uncalibrated image coordinates only)."
+                        f"Detected {len(markers)} 2D ArUco marker(s) (experimental uncalibrated 2D only)."
                     ),
                     evidence={"frame_index": next_idx, "processing_ms": elapsed_ms},
                     model_name="opencv_aruco_2d",
@@ -573,7 +919,6 @@ async def ingest_simulation_frame(
         await db.refresh(frame_row)
         await db.refresh(session)
 
-        # Enforce bounded frame retention to prevent unbounded disk/DB accumulation
         all_frames_res = await db.execute(
             select(SimulationFrame)
             .where(SimulationFrame.session_id == session.id)
@@ -629,13 +974,13 @@ async def create_session_note(
     ev = SimulationEvent(
         session_id=session.id,
         timestamp=round(payload.timestamp, 3),
-        event_type="study_note",
+        event_type=payload.kind,
         procedure=session.procedure_type,
-        observations=[{"kind": "student_note", "title": payload.title}]
+        observations=[{"kind": payload.kind, "title": payload.title}]
         if payload.title
-        else [],
+        else [{"kind": payload.kind}],
         educational_explanation=payload.note.strip(),
-        evidence={"source": "live_simulation_note"},
+        evidence={"source": f"live_simulation_{payload.kind}"},
         model_name="manual_annotation",
         model_version="v0.1",
         verification_status="user_note",
@@ -644,6 +989,212 @@ async def create_session_note(
     await db.commit()
     await db.refresh(ev)
     return ev
+
+
+async def create_live_narration_segment(
+    db: AsyncSession,
+    settings: Settings,
+    session: SimulationSession,
+    payload: SimulationNarrationCreate,
+) -> SimulationNarrationSegment:
+    """Synthesize and persist a synchronized live instructor narration segment at simulation timestamps."""
+    count_res = await db.execute(
+        select(func.count(SimulationNarrationSegment.id)).where(
+            SimulationNarrationSegment.session_id == session.id
+        )
+    )
+    order_idx = int(count_res.scalar_one() or 0)
+
+    stage_id = payload.curriculum_stage
+    phase_def = PHASE_BY_ID.get(stage_id) if stage_id else None
+    meta = STAGE_METADATA.get(stage_id or "", {})
+
+    rk = await retrieve_knowledge(
+        db,
+        settings,
+        query=(
+            f"{phase_def.display_name} anatomy instruments"
+            if phase_def
+            else payload.custom_text or session.procedure_type
+        ),
+        procedure_type=session.procedure_type,
+        phase_id=stage_id if phase_def else None,
+        limit=2,
+    )
+    refs = _dedupe_references(rk)
+
+    if payload.custom_text and payload.custom_text.strip():
+        title = f"Instructor Response @ {payload.start_timestamp:.1f}s"
+        script_text = payload.custom_text.strip()
+    elif phase_def is not None:
+        title = f"Stage {phase_def.index + 1}: {phase_def.display_name}"
+        anatomy_list = ", ".join(meta.get("anatomy", [])[:3])  # type: ignore[index]
+        inst_list = ", ".join(meta.get("instruments", [])[:3])  # type: ignore[index]
+        why = str(meta.get("why_it_matters", ""))
+        script_text = (
+            f"Curriculum Guide — Stage {phase_def.index + 1}: {phase_def.display_name}. "
+            f"{phase_def.educational_summary} "
+            f"Key anatomy: {anatomy_list}. Common instruments: {inst_list}. "
+            f"Educational rationale: {why} "
+            "Remember: this curriculum explanation does not describe your live camera view."
+        )
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Provide either a valid curriculum_stage or custom_text.",
+        )
+
+    audio_rel: str | None = None
+    audio_dur: float | None = None
+    tts_engine_used: str | None = None
+    tts_err: str | None = None
+
+    if payload.synthesize_audio:
+        sim_nar_dir = settings.narration_dir / f"sim_{session.id}"
+        wav_filename = f"seg_{order_idx:03d}.wav"
+        wav_path = sim_nar_dir / wav_filename
+        try:
+            adapter = get_tts_adapter(settings.tts_engine)
+            audio_dur = await asyncio.to_thread(
+                adapter.synthesize_to_wav,
+                script_text,
+                wav_path,
+                settings.tts_rate_wpm,
+            )
+            audio_rel = f"narration/sim_{session.id}/{wav_filename}"
+            tts_engine_used = adapter.engine_name
+        except TTSEngineError as exc:
+            tts_err = str(exc)
+
+    end_ts = payload.end_timestamp
+    if end_ts is None:
+        estimated = audio_dur if audio_dur is not None else max(3.0, round(len(script_text.split()) / 2.5, 2))
+        end_ts = round(payload.start_timestamp + estimated, 3)
+
+    seg = SimulationNarrationSegment(
+        session_id=session.id,
+        video_id=session.recorded_video_id,
+        order_index=order_idx,
+        curriculum_stage=stage_id,
+        title=title,
+        script_text=script_text,
+        start_timestamp=round(payload.start_timestamp, 3),
+        end_timestamp=round(end_ts, 3),
+        audio_duration_seconds=audio_dur,
+        audio_path=audio_rel,
+        tts_engine=tts_engine_used,
+        tts_error=tts_err,
+        teaching_mode=payload.teaching_mode,
+        source_references=refs,
+        evidence_classification="curriculum_guided_educational_explanation",
+    )
+    db.add(seg)
+    db.add(
+        SimulationEvent(
+            session_id=session.id,
+            timestamp=round(payload.start_timestamp, 3),
+            event_type="live_narration",
+            procedure=session.procedure_type,
+            observations=[
+                {
+                    "kind": "live_narration",
+                    "curriculum_stage": stage_id,
+                    "title": title,
+                    "start_timestamp": round(payload.start_timestamp, 3),
+                    "end_timestamp": round(end_ts, 3),
+                }
+            ],
+            educational_explanation=script_text,
+            evidence={"source": "live_simulation_instructor", "audio_recorded": bool(audio_rel)},
+            model_name=tts_engine_used or "text_only_instructor",
+            model_version="v0.1",
+            verification_status="curriculum_guided",
+        )
+    )
+    await db.commit()
+    await db.refresh(seg)
+    return seg
+
+
+async def update_live_narration_timestamps(
+    db: AsyncSession,
+    session_id: str,
+    segment_id: str,
+    payload: SimulationNarrationTimestampUpdate,
+) -> SimulationNarrationSegment:
+    res = await db.execute(
+        select(SimulationNarrationSegment).where(
+            SimulationNarrationSegment.id == segment_id,
+            SimulationNarrationSegment.session_id == session_id,
+        )
+    )
+    seg = res.scalar_one_or_none()
+    if seg is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Simulation narration segment not found.",
+        )
+    if payload.start_timestamp is not None:
+        seg.start_timestamp = round(payload.start_timestamp, 3)
+    seg.end_timestamp = round(max(seg.start_timestamp, payload.end_timestamp), 3)
+    await db.commit()
+    await db.refresh(seg)
+    return seg
+
+
+async def get_sim_narration_audio_or_404(
+    db: AsyncSession, settings: Settings, session_id: str, segment_id: str
+) -> Path:
+    res = await db.execute(
+        select(SimulationNarrationSegment).where(
+            SimulationNarrationSegment.id == segment_id,
+            SimulationNarrationSegment.session_id == session_id,
+        )
+    )
+    seg = res.scalar_one_or_none()
+    if seg is None or not seg.audio_path:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Narration audio file was not generated for this segment.",
+        )
+    candidate = (settings.storage_path / seg.audio_path).resolve()
+    if settings.storage_path.resolve() not in candidate.parents or not candidate.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Narration audio WAV missing from local storage.",
+        )
+    return candidate
+
+
+def _format_vtt_ts(seconds: float) -> str:
+    ms_total = max(0, int(round(seconds * 1000)))
+    hrs = ms_total // 3600000
+    mins = (ms_total % 3600000) // 60000
+    secs = (ms_total % 60000) // 1000
+    ms = ms_total % 1000
+    return f"{hrs:02d}:{mins:02d}:{secs:02d}.{ms:03d}"
+
+
+async def build_simulation_captions_vtt(
+    db: AsyncSession, session: SimulationSession
+) -> str:
+    res = await db.execute(
+        select(SimulationNarrationSegment)
+        .where(SimulationNarrationSegment.session_id == session.id)
+        .order_by(SimulationNarrationSegment.start_timestamp.asc(), SimulationNarrationSegment.order_index.asc())
+    )
+    segs = list(res.scalars().all())
+    lines = ["WEBVTT", f"NOTE Surgical AI Simulation Captions — {session.title}", ""]
+    for idx, seg in enumerate(segs, start=1):
+        start = seg.start_timestamp
+        end = seg.end_timestamp if seg.end_timestamp is not None else (start + (seg.audio_duration_seconds or 4.0))
+        if end <= start:
+            end = start + 2.0
+        lines.append(str(idx))
+        lines.append(f"{_format_vtt_ts(start)} --> {_format_vtt_ts(end)}")
+        lines.append(f"[{seg.title}] {seg.script_text}")
+        lines.append("")
+    return "\n".join(lines)
 
 
 async def answer_simulation_question(
@@ -677,7 +1228,7 @@ async def answer_simulation_question(
     ]
 
     uncertain = [
-        "Live camera preview does not provide automated surgical phase or instrument classification without a validated checkpoint.",
+        "Instrument Detection Unavailable without a validated checkpoint; live camera frames are not automatically classified.",
         "Curriculum explanations describe general surgical education and do not describe what is occurring in your camera feed.",
     ]
 
@@ -731,7 +1282,7 @@ async def save_simulation_recording(
     session: SimulationSession,
     file: UploadFile,
 ) -> SimulationRecordingUploadResponse:
-    """Persist an optional local browser recording into the Lesson Video pipeline."""
+    """Persist an optional local browser recording into Video pipeline without altering original stream & linking synced narration."""
     if not file.filename:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -798,9 +1349,7 @@ async def save_simulation_recording(
                 str(final_path),
             ]
             res = subprocess.run(cmd, capture_output=True, text=True, check=False)
-            if res.returncode != 0 or not final_path.is_file() or final_path.stat().st_size == 0:
-                return False
-            return True
+            return res.returncode == 0 and final_path.is_file() and final_path.stat().st_size > 0
 
         ok = await asyncio.to_thread(_transcode_webm)
         if ok:
@@ -818,7 +1367,7 @@ async def save_simulation_recording(
         id=video_id,
         title=f"{session.title} (Simulation Recording)",
         procedure_type=session.procedure_type,
-        description=session.notes or "Recorded live laparoscopic simulation session.",
+        description=session.notes or "Recorded live laparoscopic simulation session (original camera video preserved).",
         source_type="live_simulation",
         original_filename=f"sim_{session.id[:8]}{Path(stored_filename).suffix}",
         stored_filename=stored_filename,
@@ -831,7 +1380,6 @@ async def save_simulation_recording(
     await db.commit()
     await db.refresh(video)
 
-    # Run standard Milestone 2 FFmpeg processing on the saved simulation recording
     try:
         await processing_service.process_video(
             db=db,
@@ -844,7 +1392,6 @@ async def save_simulation_recording(
     except Exception:
         pass
 
-    # Copy manual simulation study notes onto the newly created Video timeline
     notes_res = await db.execute(
         select(SimulationEvent).where(
             SimulationEvent.session_id == session.id,
@@ -857,7 +1404,7 @@ async def save_simulation_recording(
                 video_id=video.id,
                 session_id=f"session_{video.id[:8]}",
                 timestamp=sim_note.timestamp,
-                event_type="study_note",
+                event_type=sim_note.event_type,
                 procedure=video.procedure_type,
                 observations=sim_note.observations,
                 educational_explanation=sim_note.educational_explanation,
@@ -868,6 +1415,15 @@ async def save_simulation_recording(
             )
         )
 
+    nar_res = await db.execute(
+        select(SimulationNarrationSegment).where(
+            SimulationNarrationSegment.session_id == session.id
+        )
+    )
+    nar_segs = list(nar_res.scalars().all())
+    for seg in nar_segs:
+        seg.video_id = video.id
+
     session.recorded_video_id = video.id
     await db.commit()
     await db.refresh(session)
@@ -877,15 +1433,170 @@ async def save_simulation_recording(
         video_id=video.id,
         video_title=video.title,
         lesson_url=f"/lessons/{video.id}",
+        narration_segments_linked=len(nar_segs),
     )
+
+
+async def get_video_simulation_sync(
+    db: AsyncSession, settings: Settings, video: Video
+) -> VideoSimulationSyncResponse:
+    """Return preserved live-simulation narration track & session summary for Post-Session Learning Mode."""
+    sess_res = await db.execute(
+        select(SimulationSession).where(SimulationSession.recorded_video_id == video.id)
+    )
+    session = sess_res.scalar_one_or_none()
+    if session is None:
+        return VideoSimulationSyncResponse(is_live_simulation_recording=False)
+
+    nar_res = await db.execute(
+        select(SimulationNarrationSegment)
+        .where(SimulationNarrationSegment.session_id == session.id)
+        .order_by(
+            SimulationNarrationSegment.start_timestamp.asc(),
+            SimulationNarrationSegment.order_index.asc(),
+        )
+    )
+    nar_segs = [to_sim_narration_read(s) for s in nar_res.scalars().all()]
+    summary = await build_session_summary(db, settings, session)
+
+    return VideoSimulationSyncResponse(
+        is_live_simulation_recording=True,
+        session=to_session_read(session),
+        narration_segments=nar_segs,
+        summary=summary,
+        captions_vtt_url=f"/api/v1/simulation/sessions/{session.id}/captions.vtt",
+        combined_export_url=f"/api/v1/simulation/sessions/{session.id}/export-combined",
+    )
+
+
+async def export_combined_simulation_video(
+    db: AsyncSession, settings: Settings, session: SimulationSession
+) -> Path:
+    """Create a separate combined MP4 (original video + delayed instructor narration + soft captions) without altering original."""
+    if not session.recorded_video_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No recorded simulation video is attached to this session yet.",
+        )
+    vid_res = await db.execute(select(Video).where(Video.id == session.recorded_video_id))
+    video = vid_res.scalar_one_or_none()
+    if video is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recorded video not found.")
+    orig_path = (settings.storage_path / video.storage_path).resolve()
+    if not orig_path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Original video file missing.")
+
+    ffmpeg_bin = resolve_ffmpeg_bin(settings)
+    if not ffmpeg_bin:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="FFmpeg binary unavailable for combined export.",
+        )
+
+    nar_res = await db.execute(
+        select(SimulationNarrationSegment)
+        .where(SimulationNarrationSegment.session_id == session.id)
+        .order_by(SimulationNarrationSegment.start_timestamp.asc())
+    )
+    audio_segs = []
+    for seg in nar_res.scalars().all():
+        if seg.audio_path:
+            p = (settings.storage_path / seg.audio_path).resolve()
+            if p.is_file():
+                audio_segs.append((seg, p))
+
+    export_dir = settings.videos_dir / "exports"
+    export_dir.mkdir(parents=True, exist_ok=True)
+    vtt_path = export_dir / f"sim_{session.id}_captions.vtt"
+    out_path = export_dir / f"sim_{session.id}_combined.mp4"
+
+    vtt_text = await build_simulation_captions_vtt(db, session)
+    vtt_path.write_text(vtt_text, encoding="utf-8")
+
+    def _run_export() -> bool:
+        cmd: list[str] = [ffmpeg_bin, "-y", "-i", str(orig_path)]
+        for _seg, wav_p in audio_segs:
+            cmd.extend(["-i", str(wav_p)])
+        sub_input_idx = 1 + len(audio_segs)
+        cmd.extend(["-i", str(vtt_path)])
+
+        if audio_segs:
+            filter_parts: list[str] = []
+            mix_labels: list[str] = []
+            for idx, (seg, _wav_p) in enumerate(audio_segs):
+                in_idx = idx + 1
+                delay_ms = max(0, int(round(seg.start_timestamp * 1000)))
+                lbl = f"a{idx}"
+                filter_parts.append(f"[{in_idx}:a]adelay={delay_ms}|{delay_ms}[{lbl}]")
+                mix_labels.append(f"[{lbl}]")
+            filter_complex = ";".join(filter_parts) + f";{''.join(mix_labels)}amix=inputs={len(audio_segs)}:normalize=0[aout]"
+            cmd.extend(
+                [
+                    "-filter_complex",
+                    filter_complex,
+                    "-map",
+                    "0:v:0",
+                    "-map",
+                    "[aout]",
+                    "-map",
+                    f"{sub_input_idx}:s:0",
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    "veryfast",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-c:a",
+                    "aac",
+                    "-c:s",
+                    "mov_text",
+                    "-shortest",
+                    "-movflags",
+                    "+faststart",
+                    str(out_path),
+                ]
+            )
+        else:
+            cmd.extend(
+                [
+                    "-map",
+                    "0:v:0",
+                    "-map",
+                    f"{sub_input_idx}:s:0",
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    "veryfast",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-c:s",
+                    "mov_text",
+                    "-movflags",
+                    "+faststart",
+                    str(out_path),
+                ]
+            )
+
+        res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        return res.returncode == 0 and out_path.is_file() and out_path.stat().st_size > 0
+
+    ok = await asyncio.to_thread(_run_export)
+    if not ok:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Combined simulation export failed; original recording remains intact.",
+        )
+    return out_path
 
 
 async def delete_session(
     db: AsyncSession, settings: Settings, session: SimulationSession
 ) -> None:
     sim_frames_dir = (settings.frames_dir / f"sim_{session.id}").resolve()
+    sim_nar_dir = (settings.narration_dir / f"sim_{session.id}").resolve()
     await db.delete(session)
     await db.commit()
     _SESSION_LOCKS.pop(session.id, None)
-    if settings.storage_path.resolve() in sim_frames_dir.parents and sim_frames_dir.is_dir():
-        shutil.rmtree(sim_frames_dir, ignore_errors=True)
+    for d in (sim_frames_dir, sim_nar_dir):
+        if settings.storage_path.resolve() in d.parents and d.is_dir():
+            shutil.rmtree(d, ignore_errors=True)

@@ -4,6 +4,42 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-milestone6.2] — Milestones 6.1 & 6.2: Live Simulation Reliability & Synchronized Instructor Replay
+
+Date: 2026-11-28
+Version: 0.1.0
+Feature: Milestone 6.1 Reliability Audit + Milestone 6.2 Synchronized Live Instructor Audio/Captions & Post-Session Learning Mode Replay
+Files created:
+- `frontend/src/simulation/SyncedSimulationTrackPanel.tsx`
+Files modified:
+- `backend/app/models/simulation.py`, `backend/app/database/session.py`, `backend/app/schemas/simulation.py`
+- `backend/app/surgical_vision/instrument_adapter.py`, `backend/app/services/simulation_service.py`
+- `backend/app/api/v1/simulation.py`, `backend/app/api/v1/videos.py`, `backend/tests/test_api.py`
+- `frontend/src/types/simulation.ts`, `frontend/src/lib/api.ts`, `frontend/src/simulation/SimulationInstructorPanel.tsx`
+- `frontend/src/pages/LiveSimulationPage.tsx`, `frontend/src/video-player/SurgicalVideoPlayer.tsx`, `frontend/src/pages/LessonWorkspacePage.tsx`
+- `README.md`, `docs/AI_HANDOFF.md`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`, `docs/DECISIONS.md`, `docs/KNOWN_ISSUES.md`, `docs/TASKS.md`
+Changes made:
+- Hardened Milestone 6.1 reliability: added `simulation_type`, strict `manifest.json` schema/compatibility validation (`Instrument Detection Unavailable`), SHA-256 duplicate-frame prevention (`duplicate_frame_prevented`), raised retention to 360 frames (2+ minutes at up to 3 FPS), auto-closed camera tracks on `Stop & Finalize` / `beforeunload` / `pagehide` with `OverconstrainedError` fallback, session-gated note/Q&A panels, clickable Frame Inspector, chronological timeline events, and `GET /sessions/{id}/summary` Post-Session Educational Summary (without competency/safety scoring).
+- Added Milestone 6.2 synchronized live narration & replay: created `SimulationNarrationSegment` model + `/curriculum`, `/narration`, `PATCH /narration/{seg_id}`, `/narration/{seg_id}/audio`, `/captions.vtt`, `/export-combined`, and `GET /api/v1/videos/{id}/simulation-sync` endpoints.
+- Upgraded `SimulationInstructorPanel` (`LIVE SIMULATION MODE`) with spoken/muted toggle, 7-stage curriculum anatomy/instruments/rationale/terminology/study prompts, shared-clock WAV synthesis & live captions, pause/resume sync, speed controls, pause-on-ask, and timestamped bookmarks; upgraded `LiveSimulationPage` with synchronized `MediaRecorder` pause/resume and interrupted recording chunk recovery.
+- Built `SyncedSimulationTrackPanel` and updated `SurgicalVideoPlayer` + `LessonWorkspacePage` (`POST-SESSION LEARNING MODE`) to replay recorded instructor WAV audio & closed captions in lockstep with video time, pause/resume, seek, and playback speed while keeping the original camera video and standalone `Generate Narrated Lesson` workflow non-destructive.
+Dependencies added or removed: None.
+Reason for modification: Complete Milestone 6.1 reliability hardening and Milestone 6.2 audio/video synchronization prior to Milestone 7.
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v`
+- `npm --prefix E:\Surgical-AI\frontend run build`
+- Live HTTP integration script (`verify_live_m61_m62.py`) against `http://127.0.0.1:5173` verifying 7-stage curriculum, `Instrument Detection Unavailable`, duplicate prevention, `124.0s` frame timestamp, live WAV synthesis (`RIFF`), post-session summary, `.webm` transcode handoff, SHA-256 original video invariance after `lesson/generate`, FFmpeg combined MP4 export, and Milestone 5.1 regression.
+- Full 9-step headless Chromium browser audit across `/simulation`, `/lessons/{recorded_video_id}`, and `/`.
+Test results:
+- `pytest`: 11 passed in 37.37s (0 failures, 0 skips).
+- `npm run build`: `tsc -b && vite build` succeeded in 8.01s (`dist/assets/index-DpZJG3IO.js`, `427.39 kB`).
+- Live HTTP check: Exited 0 (`M61_STATUS_AND_CURRICULUM_OK`, `DEDUP_AND_2MIN_FRAMES_OK`, `SUMMARY_OK`, `SYNC_REPLAY_EXPORT_AND_ORIGINAL_HASH_OK: 25415 bytes`, `CLEANUP_AND_M51_INTACT_OK`).
+- Browser audit: Passed 2+ minute live simulation run (`02:14`, `88 saved / 8 dropped @ 1.5 FPS`), device switching (`I2404`, `HP Wide Vision HD Camera`, `OBS Virtual Camera`), synchronized `Pause -> REC PAUSED -> Resume`, Stage 2 WAV narration (`00:20–02:14`), Q&A + study note + bookmark, clickable Frame Inspector, auto-closed camera tracks, Post-Session Summary, reload persistence, Post-Session Learning Mode caption overlay & timeline seek (`00:20 -> 00:31`), non-destructive `Generate Narrated Lesson` (`10 segments`), clean deletion leaving `"Cholecystectomy-Gallbladder-SnapYT.App"` intact, and 0 JS console/page errors.
+Known issues:
+- See `docs/KNOWN_ISSUES.md`.
+
+---
+
 ## [0.1.0-milestone6] — Milestone 6: Live Simulation Environment
 
 Date: 2026-11-26

@@ -23,8 +23,10 @@ Surgical AI transforms recorded surgical procedures and simulation sessions into
    - Cited open-educational medical knowledge base (`pgvector` + SQLite cosine fallback), **Curriculum-Guided Mode** (7 stages, non-timestamped) vs. **Video-Grounded Mode**, optional `faster-whisper` audio transcription, offline Windows SAPI5 TTS narration, timestamped Q&A with 4-part evidence labeling (`Frame Extracted`, `Frame Inspected`, `AI Prediction`, `Educator Verified`), and persistent scored self-check quizzes.
 5. **Intelligent Video Highlighting (Milestone 5 — Complete)**
    - Independent SVG/Canvas overlay renderer supporting normalized `[0..1]` arrows, bounding boxes, outlines, spotlight dimming, live `<canvas>` zoom magnification, non-spatial uncertainty callouts, and click-to-annotate authoring.
-6. **Live Simulation Input (Milestone 6 — Next)**
-   - Experimental webcam/endoscopic simulator capture decoupled from inference pipelines.
+6. **Live Simulation & Synchronized Instructor Replay (Milestones 6, 6.1 & 6.2 — Complete)**
+   - Browser `MediaDevices` webcam capture decoupled from low-FPS (1–3 FPS default, 5 FPS max) frame sampling, duplicate-frame prevention, and bounded 360-frame retention.
+   - `SimulationSession` lifecycle, clickable Live Frame Inspector, Post-Session Educational Summary, honest `Instrument Detection Unavailable` checkpoint guard, and experimental 2D-only ArUco tracking (`DICT_4X4_50`).
+   - Synchronized live curriculum-guided WAV narration (`SimulationNarrationSegment`) sharing the simulation clock, interrupted recording recovery, Post-Session Learning Mode synchronized video + audio + closed caption replay, WebVTT captions export, and non-destructive combined MP4 export.
 
 ## Technology Stack
 
@@ -52,7 +54,7 @@ See [docs/INSTALLATION.md](docs/INSTALLATION.md) for verified environment setup,
 
 ## Project Status & Limitations
 
-- **Current Milestone:** Milestone 5.1 Reliability & Educational Quality Audit (**Complete**; ready for **Milestone 6 — Live Simulation**)
+- **Current Milestone:** Milestones 6, 6.1 & 6.2 — Live Simulation & Synchronized Replay (**Complete**; ready for **Milestone 7**)
 - **Limitations:** No pretrained surgical phase or instrument checkpoints are bundled by default (`status: checkpoint_required`). Local environment runs CPU-only without Docker or Ollama preinstalled; `pgvector` uses the SQLite JSON vector fallback until PostgreSQL is enabled.
 
 ## References
