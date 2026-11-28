@@ -140,10 +140,8 @@ export function SyncedSimulationTrackPanel({
   useEffect(() => {
     const audioEl = audioRef.current
     return () => {
-      if (audioEl) {
+      if (audioEl && !audioEl.paused) {
         audioEl.pause()
-        audioEl.removeAttribute('src')
-        audioEl.load()
       }
       onActiveCaptionChange?.(null)
     }

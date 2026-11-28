@@ -91,10 +91,8 @@ export function SurgicalVideoPlayer({
   useEffect(() => {
     return () => {
       const el = videoRef.current
-      if (el) {
+      if (el && !el.paused) {
         el.pause()
-        el.removeAttribute('src')
-        el.load()
       }
       setIsPlaying(false)
     }
