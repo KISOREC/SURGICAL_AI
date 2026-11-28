@@ -89,10 +89,12 @@ export function NarrationPlayerPanel({
       el.src = src
     }
     el.playbackRate = narrationRate
-    void el.play().catch(() => {
-      setAudioPlaybackError(
-        'Browser blocked or failed audio playback. Click Play Narration again.',
-      )
+    void el.play().catch((err: unknown) => {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        setAudioPlaybackError(
+          'Browser blocked or failed audio playback. Click Play Narration again.',
+        )
+      }
     })
   }
 
@@ -106,8 +108,10 @@ export function NarrationPlayerPanel({
         el.src = src
       }
       el.playbackRate = narrationRate
-      void el.play().catch(() => {
-        setAudioPlaybackError('Unable to play narration audio stream.')
+      void el.play().catch((err: unknown) => {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          setAudioPlaybackError('Unable to play narration audio stream.')
+        }
       })
     } else {
       el.pause()
@@ -120,8 +124,10 @@ export function NarrationPlayerPanel({
     setAudioPlaybackError(null)
     el.currentTime = 0
     el.playbackRate = narrationRate
-    void el.play().catch(() => {
-      setAudioPlaybackError('Unable to replay narration audio stream.')
+    void el.play().catch((err: unknown) => {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        setAudioPlaybackError('Unable to replay narration audio stream.')
+      }
     })
   }
 

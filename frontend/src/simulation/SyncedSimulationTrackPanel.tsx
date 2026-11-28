@@ -22,16 +22,26 @@ interface SyncedSimulationTrackPanelProps {
   ) => void
 }
 
+function isAbortError(err: unknown): boolean {
+  return (
+    (err instanceof DOMException && err.name === 'AbortError') ||
+    (err instanceof Error && err.name === 'AbortError')
+  )
+}
+
 export function SyncedSimulationTrackPanel({
   syncData,
   onActiveCaptionChange,
 }: SyncedSimulationTrackPanelProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const pendingSeekRef = useRef<number | null>(null)
+  const manualPreviewIdRef = useRef<string | null>(null)
   const { currentTime, isPlaying, playbackRate, requestSeek } = useLessonStore()
 
   const [syncEnabled, setSyncEnabled] = useState(true)
   const [showCaptions, setShowCaptions] = useState(true)
   const [activeSegId, setActiveSegId] = useState<string | null>(null)
+  const [isManualPreviewing, setIsManualPreviewing] = useState(false)
   const [audioStatus, setAudioStatus] = useState<string | null>(null)
 
   const segments = syncData.narration_segments ?? []
@@ -48,18 +58,30 @@ export function SyncedSimulationTrackPanel({
     return currentTime >= seg.start_timestamp - 0.15 && currentTime <= endTs + 0.15
   })
 
+  // Clear manual standalone preview once main video playback starts
+  useEffect(() => {
+    if (isPlaying && manualPreviewIdRef.current !== null) {
+      manualPreviewIdRef.current = null
+      setIsManualPreviewing(false)
+    }
+  }, [isPlaying])
+
   // Emit synchronized caption to video player
   useEffect(() => {
     if (!onActiveCaptionChange) return
-    if (showCaptions && matchedSegment) {
+    const manualSeg = manualPreviewIdRef.current
+      ? segments.find((s) => s.id === manualPreviewIdRef.current)
+      : undefined
+    const captionSeg = matchedSegment ?? manualSeg
+    if (showCaptions && captionSeg) {
       onActiveCaptionChange({
-        title: matchedSegment.title,
-        text: matchedSegment.script_text,
+        title: captionSeg.title,
+        text: captionSeg.script_text,
       })
     } else {
       onActiveCaptionChange(null)
     }
-  }, [showCaptions, matchedSegment, onActiveCaptionChange])
+  }, [showCaptions, matchedSegment, isManualPreviewing, segments, onActiveCaptionChange])
 
   // Synchronize instructor audio stream with video clock, pause/resume, seek, and speed
   useEffect(() => {
@@ -67,6 +89,11 @@ export function SyncedSimulationTrackPanel({
     if (!el || !syncEnabled) return
 
     el.playbackRate = playbackRate
+
+    // Allow standalone individual-segment Replay while the video itself is paused
+    if (!isPlaying && manualPreviewIdRef.current !== null) {
+      return
+    }
 
     if (!matchedSegment || !matchedSegment.audio_url) {
       if (!el.paused) el.pause()
@@ -80,19 +107,25 @@ export function SyncedSimulationTrackPanel({
       matchedSegment.audio_duration_seconds ?? Number.POSITIVE_INFINITY
 
     if (el.src !== segSrc) {
+      pendingSeekRef.current = offset
       el.src = segSrc
       setActiveSegId(matchedSegment.id)
-      el.currentTime = offset
-    } else if (Math.abs(el.currentTime - offset) > 0.75 && offset < maxAudioDur) {
+    } else if (
+      el.readyState >= 1 &&
+      Math.abs(el.currentTime - offset) > 0.75 &&
+      offset < maxAudioDur
+    ) {
       el.currentTime = offset
     }
 
     if (isPlaying && offset < maxAudioDur) {
       if (el.paused) {
-        void el.play().catch(() => {
-          setAudioStatus(
-            'Browser blocked synced audio autoplay; click Replay Segment or Play Video.',
-          )
+        void el.play().catch((err: unknown) => {
+          if (!isAbortError(err)) {
+            setAudioStatus(
+              'Browser blocked synced audio autoplay; click Replay Segment or Play Video.',
+            )
+          }
         })
       }
     } else if (!el.paused) {
@@ -110,21 +143,49 @@ export function SyncedSimulationTrackPanel({
   const jumpAndReplaySegment = (seg: SimulationNarrationSegment) => {
     setAudioStatus(null)
     setActiveSegId(seg.id)
+    if (!isPlaying) {
+      manualPreviewIdRef.current = seg.id
+      setIsManualPreviewing(true)
+    }
     requestSeek(seg.start_timestamp)
     if (seg.audio_url && audioRef.current) {
       const el = audioRef.current
-      el.src = resolveMediaUrl(seg.audio_url)
-      el.currentTime = 0
+      const segSrc = resolveMediaUrl(seg.audio_url)
+      pendingSeekRef.current = 0
+      if (el.src !== segSrc) {
+        el.src = segSrc
+      } else if (el.readyState >= 1) {
+        el.currentTime = 0
+      }
       el.playbackRate = playbackRate
-      void el.play().catch(() => {
-        setAudioStatus('Unable to play WAV narration audio in browser.')
+      void el.play().catch((err: unknown) => {
+        if (!isAbortError(err)) {
+          setAudioStatus('Unable to play WAV narration audio in browser.')
+        }
       })
     }
   }
 
   return (
     <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-slate-900 p-4 text-xs">
-      <audio ref={audioRef} className="hidden" />
+      <audio
+        ref={audioRef}
+        onLoadedMetadata={() => {
+          const el = audioRef.current
+          if (el && pendingSeekRef.current !== null) {
+            const target = pendingSeekRef.current
+            pendingSeekRef.current = null
+            if (Number.isFinite(el.duration) && target < el.duration) {
+              el.currentTime = target
+            }
+          }
+        }}
+        onEnded={() => {
+          manualPreviewIdRef.current = null
+          setIsManualPreviewing(false)
+        }}
+        className="hidden"
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -152,7 +213,11 @@ export function SyncedSimulationTrackPanel({
             onChange={(e) => {
               const checked = e.target.checked
               setSyncEnabled(checked)
-              if (!checked && audioRef.current) audioRef.current.pause()
+              if (!checked && audioRef.current) {
+                manualPreviewIdRef.current = null
+                setIsManualPreviewing(false)
+                audioRef.current.pause()
+              }
             }}
             className="accent-emerald-400"
           />
@@ -216,7 +281,7 @@ export function SyncedSimulationTrackPanel({
                     onClick={() => jumpAndReplaySegment(seg)}
                     className="flex items-center gap-1.5 text-left font-medium text-white hover:text-cyan-300"
                   >
-                    {isCurrent && isPlaying ? (
+                    {isCurrent && (isPlaying || isManualPreviewing) ? (
                       <Pause className="h-3 w-3 text-emerald-300" />
                     ) : (
                       <Play className="h-3 w-3 text-cyan-300" />

@@ -201,8 +201,10 @@ export function SimulationInstructorPanel({
     const url = resolveMediaUrl(seg.audio_url)
     if (el.src !== url) el.src = url
     el.playbackRate = narrationSpeed
-    void el.play().catch(() => {
-      setAudioNotice('Unable to play WAV audio in browser.')
+    void el.play().catch((err: unknown) => {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        setAudioNotice('Unable to play WAV audio in browser.')
+      }
     })
   }
 
@@ -211,7 +213,11 @@ export function SimulationInstructorPanel({
     if (!el || !currentSeg?.audio_url) return
     if (el.paused) {
       el.playbackRate = narrationSpeed
-      void el.play().catch(() => setAudioNotice('Audio resume blocked by browser.'))
+      void el.play().catch((err: unknown) => {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          setAudioNotice('Audio resume blocked by browser.')
+        }
+      })
     } else {
       el.pause()
     }
@@ -222,7 +228,11 @@ export function SimulationInstructorPanel({
     if (!el || !currentSeg?.audio_url) return
     el.currentTime = 0
     el.playbackRate = narrationSpeed
-    void el.play().catch(() => setAudioNotice('Audio replay failed.'))
+    void el.play().catch((err: unknown) => {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        setAudioNotice('Audio replay failed.')
+      }
+    })
   }
 
   const stopAudio = () => {

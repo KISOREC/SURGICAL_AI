@@ -26,7 +26,12 @@
 
 ## Pending Tasks (Milestone 7)
 
-- [ ] **Milestone 7:** End-to-end testing, timestamp accuracy validation, offline verification, educator review workflow, v0.1 release prep
+- [ ] **Milestone 7 — Integration, Hardening & Educator Workflows:**
+  - [x] **Stage 7.1 — End-to-End Integration:** Verified all 13 workflow steps end-to-end across HTTP/FFmpeg (`verify_stage_7_1.py`) and headless Chromium (`stage71_sample.mp4` upload -> Live Sim -> Synchronized Post-Session Replay -> Combined MP4 export), fixed `AbortError` & paused individual-segment replay sync in `SyncedSimulationTrackPanel.tsx`, `NarrationPlayerPanel.tsx`, and `SimulationInstructorPanel.tsx`, and re-verified cleanly.
+  - [ ] **Stage 7.2 — Reliability and Performance** (awaiting approval)
+  - [ ] **Stage 7.3 — Educator Review Workflow**
+  - [ ] **Stage 7.4 — Educational Quality Audit**
+  - [ ] **Stage 7.5 — v0.1 Release Preparation**
 
 ## Blocked Tasks
 

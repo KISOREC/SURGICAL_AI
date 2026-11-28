@@ -4,7 +4,36 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
-## [0.1.0-milestone6.2] — Milestones 6.1 & 6.2: Live Simulation Reliability & Synchronized Instructor Replay
+## [0.1.0-milestone7.1] — Milestone 7, Stage 7.1: End-to-End Integration Verification & Audio Sync Fix
+
+Date: 2026-11-28
+Version: 0.1.0
+Feature: Stage 7.1 End-to-End Integration (13-Step Upload -> Simulation -> Replay -> Export Verification + Paused Replay `AbortError` Fix)
+Files created: None
+Files modified:
+- `frontend/src/simulation/SyncedSimulationTrackPanel.tsx`, `frontend/src/narration/NarrationPlayerPanel.tsx`, `frontend/src/simulation/SimulationInstructorPanel.tsx`
+- `docs/AI_HANDOFF.md`, `docs/CHANGELOG.md`, `docs/DECISIONS.md`, `docs/KNOWN_ISSUES.md`, `docs/TASKS.md`
+Changes made:
+- Executed full 13-step Stage 7.1 end-to-end verification covering uploaded video processing (`stage71_sample.mp4`), frame extraction & thumbnails, 7-stage curriculum lesson & WAV synthesis, sync callouts & spatial annotations, 4-part Q&A, 7-MCQ quiz scoring, live simulation recording, synchronized WAV narration + study notes/bookmarks, Post-Session Learning Mode replay/captions/seeking, and non-destructive combined MP4 export (`1,107,537` bytes).
+- Fixed a Stage 7.1 integration race discovered during browser testing in `SyncedSimulationTrackPanel.tsx` where clicking individual segment `Replay` while `<video>` was paused or rapidly seeking threw HTML5 `AbortError` (from lockstep `useEffect` calling `pause()` / mid-load `currentTime`) and falsely displayed `"Unable to play WAV narration audio in browser."`; deferred initial `currentTime` assignment to `onLoadedMetadata`, added `manualPreviewIdRef`, and ignored expected `AbortError` rejections across `SyncedSimulationTrackPanel.tsx`, `NarrationPlayerPanel.tsx`, and `SimulationInstructorPanel.tsx`.
+Dependencies added or removed: None.
+Reason for modification: Complete Stage 7.1 end-to-end verification and fix discovered audio/seek integration defect before Stage 7.2.
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v`
+- `npm --prefix E:\Surgical-AI\frontend run build`
+- 13-step live HTTP integration script (`verify_stage_7_1.py`) against `http://127.0.0.1:5173`
+- 13-step Chromium browser walkthrough (`stage71_sample.mp4` upload through `Export Combined MP4`) + targeted re-test of paused `Replay` and seeking fix
+Test results:
+- `pytest`: 11 passed in 29.68s (0 failures, 0 skips).
+- `npm run build`: `tsc -b && vite build` succeeded in 5.68s (`dist/assets/index-BDgctfQi.js`, `428.36 kB`).
+- HTTP integration (`verify_stage_7_1.py`): Exited 0 (`STEP_1_UPLOAD_OK` .. `STEP_13_COMBINED_EXPORT_OK`, original video SHA-256 unchanged).
+- Browser walkthrough + fix re-verification: All 13 steps passed; re-verification confirmed paused `Replay`, timeline seek inside/outside narration window, and play/pause produced zero `"Unable to play WAV narration audio in browser."` banners and zero JS console/page errors.
+Known issues:
+- See `docs/KNOWN_ISSUES.md` (minor async height shift when Q&A answer expands above Self-Check Quiz).
+
+---
+
+## [0.1.0-milestone6.2] — Milestone 6.1 & 6.2: Live Simulation Reliability & Synchronized Instructor Replay
 
 Date: 2026-11-28
 Version: 0.1.0

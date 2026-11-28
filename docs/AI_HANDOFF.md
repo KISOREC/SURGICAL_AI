@@ -8,8 +8,8 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 2. Current Development Stage
 
-- **Active Milestone:** Milestones 6.1 & 6.2 — Live Simulation Reliability & Synchronized Instructor Replay (**COMPLETED**)
-- **Next Milestone:** Milestone 7 — Integration, Hardening & Educator Workflows
+- **Active Milestone:** Milestone 7, Stage 7.1 — End-to-End Integration (**COMPLETED**; awaiting user approval before **Stage 7.2 — Reliability and Performance**)
+- **Next Milestone:** Milestone 7, Stage 7.2 (Reliability and Performance) -> Stages 7.3–7.5 -> `v0.1` release
 
 ## 3. Completed Features
 
@@ -27,16 +27,17 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 4. Incomplete Features
 
-- **Milestone 7:** End-to-end testing, timestamp accuracy validation, offline verification, educator review workflow, v0.1 release.
+- **Milestone 7 (Remaining Substages):** Stage 7.2 (Reliability & Performance), Stage 7.3 (Educator Review Workflow), Stage 7.4 (Educational Quality Audit), Stage 7.5 (`v0.1` Release Preparation).
 
 ## 5. Exact Files Created
 
+- Stage 7.1: *None*.
 - Milestone 6.2: `frontend/src/simulation/SyncedSimulationTrackPanel.tsx`.
 - Milestone 6: `backend/app/models/simulation.py`, `backend/app/schemas/simulation.py`, `backend/app/surgical_vision/{instrument_adapter.py,aruco_tracker.py}`, `backend/app/services/simulation_service.py`, `backend/app/api/v1/simulation.py`, `frontend/src/types/simulation.ts`, `frontend/src/simulation/SimulationInstructorPanel.tsx`, `frontend/src/pages/LiveSimulationPage.tsx`, `docs/SIMULATION_ARUCO_GUIDE.md`. (Earlier milestones: See `docs/CHANGELOG.md`.)
 
 ## 6. Exact Files Modified
 
-- Milestones 6.1 & 6.2: `backend/app/{models/simulation.py,database/session.py,schemas/simulation.py,surgical_vision/instrument_adapter.py,services/simulation_service.py,api/v1/simulation.py,api/v1/videos.py}`, `backend/tests/test_api.py`, `frontend/src/{types/simulation.ts,lib/api.ts,simulation/SimulationInstructorPanel.tsx,pages/LiveSimulationPage.tsx,video-player/SurgicalVideoPlayer.tsx,pages/LessonWorkspacePage.tsx}`, `README.md`, `docs/{AI_HANDOFF.md,ARCHITECTURE.md,CHANGELOG.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md}`.
+- Stage 7.1: `frontend/src/simulation/SyncedSimulationTrackPanel.tsx`, `frontend/src/narration/NarrationPlayerPanel.tsx`, `frontend/src/simulation/SimulationInstructorPanel.tsx`, `docs/{AI_HANDOFF.md,CHANGELOG.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md}`.
 
 ## 7. Architecture Decisions
 
@@ -55,10 +56,10 @@ See [docs/DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 10. Commands That Successfully Worked
 
-- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v` (`11 passed in 37.37s`, run with `BypassSandbox: true`)
-- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 8.01s; `dist/assets/index-DpZJG3IO.js`, `427.39 kB`)
-- Live HTTP smoke script (`verify_live_m61_m62.py`) against `http://127.0.0.1:5173`: verified 7-stage curriculum, `Instrument Detection Unavailable`, SHA-256 duplicate prevention, `124.0s` frame timestamp, ArUco ID 7, live WAV synthesis (`RIFF`), post-session summary, `.webm` transcode handoff, SHA-256 original video invariance, FFmpeg combined MP4 export (`25415` bytes), and Milestone 5.1 regression.
-- Browser subagent verification (`http://127.0.0.1:5173/simulation`, `/lessons/{video_id}`, and `/`): 2+ minute live capture (`02:14`, `88 saved / 8 dropped @ 1.5 FPS`), device switching, synchronized pause/resume, Stage 2 WAV narration (`00:20–02:14`), Q&A/notes/bookmarks, frame inspector, auto-closed camera tracks, reload persistence, Post-Session Learning Mode caption overlay & timeline seek, non-destructive `Generate Narrated Lesson` (`10 segments`), clean delete, and 0 console errors.
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v` (`11 passed in 29.68s`, run with `BypassSandbox: true`)
+- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 5.68s; `dist/assets/index-BDgctfQi.js`, `428.36 kB`)
+- Live Stage 7.1 HTTP integration (`verify_stage_7_1.py`): verified all 13 end-to-end steps from MP4 upload to combined MP4 export (`20990` bytes) with SHA-256 original video invariance.
+- Browser subagent verification: completed all 13 Stage 7.1 UI steps (`stage71_sample.mp4` upload -> Live Sim -> Synchronized Post-Session Replay -> `simulation_320a1429_with_narration.mp4` `1,107,537` bytes + `.vtt` export) and re-verified paused `Replay` / timeline seek `AbortError` fix cleanly (`0` console errors, `0` false audio banners).
 
 ## 11. Commands That Failed
 
@@ -102,16 +103,16 @@ See [docs/DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 19. Next Recommended Action
 
-Begin **Milestone 7 — Integration, Hardening & Educator Workflows**:
-1. Run full end-to-end integration validation across Milestone 1–6 (upload, FFmpeg extraction, curriculum & video-grounded lessons, annotations, live simulation & recording handoff) plus timestamp accuracy verification.
-2. Add educator review / verified annotation export & import workflow and confirm strict offline verification (zero unexpected outbound requests).
-3. Finalize `v0.1` release documentation and smoke-test checklist.
+Begin **Milestone 7, Stage 7.2 — Reliability and Performance** (upon user approval):
+1. Benchmark short/long video frame extraction memory & latency, large upload streaming, interrupted upload/recording recovery, browser refresh & backend restart persistence, SQLite DB recovery, offline verification, and missing checkpoint / TTS failure resilience.
+2. Then proceed sequentially (with approval per substage) through **Stage 7.3** (Educator Review Workflow), **Stage 7.4** (Educational Quality Audit), and **Stage 7.5** (`v0.1` Release Preparation).
 
 ## 20. Current Git Branch and Latest Commit
 
 - Branch: `master`
 - Latest commits:
-  - Milestones 6.1 & 6.2 commit pending right after this doc update
+  - Stage 7.1 commit pending right after this doc update
+  - `ae8d0ad` — `feat(milestone-6.2): harden live simulation reliability and add synchronized audio/video replay`
   - `696969c` — `feat(milestone-6): add live simulation environment, decoupled frame pipeline, and 2D ArUco interface`
   - `a3fb5b9` — Milestone 5.1 reliability, evidence validation & educational quality audit
   - `2787a9d` — `fix(ux): fix storage path, auto-process uploads, add Whisper grounding & 7-stage curriculum narration`
