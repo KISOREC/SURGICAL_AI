@@ -1326,6 +1326,7 @@ async def save_simulation_recording(
     final_ext = ".mp4" if raw_ext == ".webm" else raw_ext
     stored_filename = f"{video_id}{final_ext}"
     final_path = settings.videos_dir / stored_filename
+    temp_transcode_path = settings.videos_dir / f".transcode_{video_id}.mp4.tmp"
     content_type = "video/mp4" if final_ext == ".mp4" else "video/quicktime"
 
     ffmpeg_bin = resolve_ffmpeg_bin(settings)
@@ -1346,10 +1347,30 @@ async def save_simulation_recording(
                 "aac",
                 "-movflags",
                 "+faststart",
-                str(final_path),
+                "-f",
+                "mp4",
+                str(temp_transcode_path),
             ]
-            res = subprocess.run(cmd, capture_output=True, text=True, check=False)
-            return res.returncode == 0 and final_path.is_file() and final_path.stat().st_size > 0
+            try:
+                res = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=180.0,
+                )
+            except subprocess.TimeoutExpired:
+                temp_transcode_path.unlink(missing_ok=True)
+                return False
+            if (
+                res.returncode == 0
+                and temp_transcode_path.is_file()
+                and temp_transcode_path.stat().st_size > 0
+            ):
+                temp_transcode_path.replace(final_path)
+                return True
+            temp_transcode_path.unlink(missing_ok=True)
+            return False
 
         ok = await asyncio.to_thread(_transcode_webm)
         if ok:
@@ -1483,7 +1504,7 @@ async def export_combined_simulation_video(
     if video is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recorded video not found.")
     orig_path = (settings.storage_path / video.storage_path).resolve()
-    if not orig_path.is_file():
+    if settings.storage_path.resolve() not in orig_path.parents or not orig_path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Original video file missing.")
 
     ffmpeg_bin = resolve_ffmpeg_bin(settings)
@@ -1509,6 +1530,7 @@ async def export_combined_simulation_video(
     export_dir.mkdir(parents=True, exist_ok=True)
     vtt_path = export_dir / f"sim_{session.id}_captions.vtt"
     out_path = export_dir / f"sim_{session.id}_combined.mp4"
+    tmp_out_path = export_dir / f".tmp_sim_{session.id}_combined.mp4"
 
     vtt_text = await build_simulation_captions_vtt(db, session)
     vtt_path.write_text(vtt_text, encoding="utf-8")
@@ -1553,7 +1575,9 @@ async def export_combined_simulation_video(
                     "-shortest",
                     "-movflags",
                     "+faststart",
-                    str(out_path),
+                    "-f",
+                    "mp4",
+                    str(tmp_out_path),
                 ]
             )
         else:
@@ -1573,12 +1597,28 @@ async def export_combined_simulation_video(
                     "mov_text",
                     "-movflags",
                     "+faststart",
-                    str(out_path),
+                    "-f",
+                    "mp4",
+                    str(tmp_out_path),
                 ]
             )
 
-        res = subprocess.run(cmd, capture_output=True, text=True, check=False)
-        return res.returncode == 0 and out_path.is_file() and out_path.stat().st_size > 0
+        try:
+            res = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=300.0,
+            )
+        except subprocess.TimeoutExpired:
+            tmp_out_path.unlink(missing_ok=True)
+            return False
+        if res.returncode == 0 and tmp_out_path.is_file() and tmp_out_path.stat().st_size > 0:
+            tmp_out_path.replace(out_path)
+            return True
+        tmp_out_path.unlink(missing_ok=True)
+        return False
 
     ok = await asyncio.to_thread(_run_export)
     if not ok:
@@ -1594,9 +1634,19 @@ async def delete_session(
 ) -> None:
     sim_frames_dir = (settings.frames_dir / f"sim_{session.id}").resolve()
     sim_nar_dir = (settings.narration_dir / f"sim_{session.id}").resolve()
+    export_dir = (settings.videos_dir / "exports").resolve()
+    export_files = [
+        export_dir / f"sim_{session.id}_captions.vtt",
+        export_dir / f"sim_{session.id}_combined.mp4",
+        export_dir / f".tmp_sim_{session.id}_combined.mp4",
+    ]
     await db.delete(session)
     await db.commit()
     _SESSION_LOCKS.pop(session.id, None)
+    storage_root = settings.storage_path.resolve()
     for d in (sim_frames_dir, sim_nar_dir):
-        if settings.storage_path.resolve() in d.parents and d.is_dir():
+        if storage_root in d.parents and d.is_dir():
             shutil.rmtree(d, ignore_errors=True)
+    for f in export_files:
+        if storage_root in f.parents and f.is_file():
+            f.unlink(missing_ok=True)

@@ -8,8 +8,8 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 2. Current Development Stage
 
-- **Active Milestone:** Public Product Release v0.1 (GitHub Publication + 10-Hour Trial + Ed25519 License Activation) (**COMPLETED** after Stage 7.1; awaiting owner approval before **Stage 7.2 — Reliability and Performance**)
-- **Next Milestone:** Milestone 7, Stage 7.2 (Reliability and Performance) -> Stages 7.3–7.5 -> Final `v0.1` checklist
+- **Active Milestone:** **Milestone 7, Stage 7.2 — Reliability, Performance, Resource Management and Stress Testing** (**COMPLETED**; awaiting owner approval before **Stage 7.3 — Educator Review Workflow**)
+- **Next Milestone:** Milestone 7, Stage 7.3 (Educator Review Workflow) -> Stages 7.4–7.5 -> Final `v0.1` checklist
 
 ## 3. Completed Features
 
@@ -22,16 +22,18 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 4. Incomplete Features
 
-- **Milestone 7 (Remaining Substages):** Stage 7.2 (Reliability & Performance), Stage 7.3 (Educator Review Workflow), Stage 7.4 (Educational Quality Audit), Stage 7.5 (`v0.1` Release Preparation).
+- **Milestone 7 (Remaining Substages):** Stage 7.3 (Educator Review Workflow), Stage 7.4 (Educational Quality Audit), Stage 7.5 (`v0.1` Release Preparation). Interactive Chrome DevTools UI pass for Stage 7.2 hardening was not re-run cleanly (`DevToolsActivePort` absent because Chrome remote debugging was off).
 
 ## 5. Exact Files Created
 
+- Stage 7.2: `backend/tests/test_reliability_7_2.py`.
 - Stage 7.1: *None*.
 - Milestone 6.2: `frontend/src/simulation/SyncedSimulationTrackPanel.tsx`.
 - Milestone 6: `backend/app/models/simulation.py`, `backend/app/schemas/simulation.py`, `backend/app/surgical_vision/{instrument_adapter.py,aruco_tracker.py}`, `backend/app/services/simulation_service.py`, `backend/app/api/v1/simulation.py`, `frontend/src/types/simulation.ts`, `frontend/src/simulation/SimulationInstructorPanel.tsx`, `frontend/src/pages/LiveSimulationPage.tsx`, `docs/SIMULATION_ARUCO_GUIDE.md`. (Earlier milestones: See `docs/CHANGELOG.md`.)
 
 ## 6. Exact Files Modified
 
+- Stage 7.2: `backend/app/video_processing/ffmpeg_service.py`, `backend/app/services/{video_service.py,processing_service.py,simulation_service.py}`, `backend/app/main.py`, `frontend/src/pages/LiveSimulationPage.tsx`, `frontend/src/simulation/{SyncedSimulationTrackPanel.tsx,SimulationInstructorPanel.tsx}`, `frontend/src/narration/NarrationPlayerPanel.tsx`, `frontend/src/video-player/SurgicalVideoPlayer.tsx`, `docs/{AI_HANDOFF.md,CHANGELOG.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md}`.
 - Stage 7.1: `frontend/src/simulation/SyncedSimulationTrackPanel.tsx`, `frontend/src/narration/NarrationPlayerPanel.tsx`, `frontend/src/simulation/SimulationInstructorPanel.tsx`, `docs/{AI_HANDOFF.md,CHANGELOG.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md}`.
 
 ## 7. Architecture Decisions
@@ -51,8 +53,9 @@ See [docs/DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 10. Commands That Successfully Worked
 
-- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v` (`14 passed in 39.51s`, run with `BypassSandbox: true`)
-- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 7.92s; `dist/assets/index-B3DpO69C.js`, `448.68 kB`)
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest backend/tests/test_api.py backend/tests/test_licensing.py backend/tests/test_reliability_7_2.py -v` (`18 passed in 52.38s`, run with `BypassSandbox: true`)
+- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 5.52s; `dist/assets/index-Da4Pei3T.js`, `449.18 kB`)
+- Stage 7.2 empirical synthetic video benchmarks (`4s 360p` and `65s 720p / 86.99 MB`): `tracemalloc` peak `184.83 MB`, frame extraction capped at `60` (`1041.9 ms`), combined MP4 export (`370.6 ms`), `GET /api/v1/health` (`44.47 ms`), `GET /api/v1/videos` (`19.83 ms`).
 - `E:\Surgical-AI\backend\.venv\Scripts\python.exe E:\Surgical-AI\scripts\license_admin.py issue/revoke` (verified CLI issuance & revocation)
 - Browser subagent acceptance audit across `/` (`NOT_STARTED`, `PAUSED`, `ACTIVATED`), `/license` (invalid key `404`, trial pause/resume reload persistence, valid key activation & deactivation), `/lessons/8d0d2a9f-164c-4260-a193-4c8ae90301a4`, and `/simulation` (`0` console/page errors).
 
@@ -98,15 +101,14 @@ See [docs/DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 19. Next Recommended Action
 
-Begin **Milestone 7, Stage 7.2 — Reliability and Performance** (upon user approval):
-1. Benchmark short/long video frame extraction memory & latency, large upload streaming, interrupted upload/recording recovery, browser refresh & backend restart persistence, SQLite DB recovery, offline verification, and missing checkpoint / TTS failure resilience.
-2. Then proceed sequentially (with approval per substage) through **Stage 7.3** (Educator Review Workflow), **Stage 7.4** (Educational Quality Audit), and **Stage 7.5** (`v0.1` Release Preparation).
+Begin **Milestone 7, Stage 7.3 — Educator Review Workflow** (upon user approval), and optionally re-run the Stage 7.2 browser fault-tolerance checklist once Google Chrome is running with `chrome://inspect/#remote-debugging` enabled.
 
 ## 20. Current Git Branch and Latest Commit
 
 - Branch: `master` (published to remote `origin` `https://github.com/KISOREC/SURGICAL_AI`)
 - Latest commits:
-  - Public Release v0.1 (`Trial + Ed25519 License Activation + GitHub Prep`) pending commit right after this doc update
+  - Stage 7.2 (`Reliability, Performance, Resource Management & Stress Testing`) pending commit right after this doc update
+  - `05e9617` — `release(v0.1): add 10-hour trial, Ed25519 licensing, access UI, and GitHub release docs` (pre-7.2 tag `checkpoint-pre-7.2`)
   - `b649f56` — `chore(milestone-7.1): complete end-to-end integration audit and fix audio seek AbortError`
   - `ae8d0ad` — `feat(milestone-6.2): harden live simulation reliability and add synchronized audio/video replay`
   - `696969c` — `feat(milestone-6): add live simulation environment, decoupled frame pipeline, and 2D ArUco interface`

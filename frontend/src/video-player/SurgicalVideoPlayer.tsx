@@ -88,6 +88,18 @@ export function SurgicalVideoPlayer({
     setCurrentTime(Math.max(0, clamped))
   }, [seekRequest, duration, setCurrentTime])
 
+  useEffect(() => {
+    return () => {
+      const el = videoRef.current
+      if (el) {
+        el.pause()
+        el.removeAttribute('src')
+        el.load()
+      }
+      setIsPlaying(false)
+    }
+  }, [setIsPlaying])
+
   const togglePlay = () => {
     const el = videoRef.current
     if (!el) return

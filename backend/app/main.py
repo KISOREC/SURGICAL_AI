@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
-from app.database.session import init_db
+from app.database.session import engine, init_db
 from app.licensing.db import ensure_license_db_initialized
 
 
@@ -15,7 +15,10 @@ from app.licensing.db import ensure_license_db_initialized
 async def lifespan(_app: FastAPI):
     await init_db()
     await ensure_license_db_initialized(get_settings())
-    yield
+    try:
+        yield
+    finally:
+        await engine.dispose()
 
 
 def create_app() -> FastAPI:

@@ -75,6 +75,17 @@ export function NarrationPlayerPanel({
     }
   }, [narrationRate])
 
+  useEffect(() => {
+    const audioEl = audioRef.current
+    return () => {
+      if (audioEl) {
+        audioEl.pause()
+        audioEl.removeAttribute('src')
+        audioEl.load()
+      }
+    }
+  }, [])
+
   const activeSegment: NarrationSegment | undefined =
     segments.find((s) => s.id === activeSegmentId) ?? segments[0]
 

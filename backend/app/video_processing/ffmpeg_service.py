@@ -13,6 +13,27 @@ from app.core.config import Settings
 
 SHOWINFO_PTS_PATTERN = re.compile(r"pts_time:([0-9]+(?:\.[0-9]+)?)")
 
+FFPROBE_TIMEOUT_SECONDS = 60.0
+THUMBNAIL_TIMEOUT_SECONDS = 60.0
+FRAME_EXTRACT_TIMEOUT_SECONDS = 180.0
+
+
+def _run_subprocess(
+    cmd: list[str], *, timeout_seconds: float, error_prefix: str
+) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise VideoProcessingError(
+            f"{error_prefix}: process timed out after {int(timeout_seconds)}s."
+        ) from exc
+
 
 class FFmpegNotAvailableError(RuntimeError):
     """Raised when ffmpeg or ffprobe binaries cannot be located."""
@@ -99,7 +120,11 @@ def probe_video(video_path: Path, settings: Settings) -> VideoProbeResult:
         "-show_streams",
         str(video_path),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    result = _run_subprocess(
+        cmd,
+        timeout_seconds=FFPROBE_TIMEOUT_SECONDS,
+        error_prefix=f"ffprobe failed for {video_path.name}",
+    )
     if result.returncode != 0:
         raise VideoProcessingError(
             f"ffprobe failed for {video_path.name}: {result.stderr.strip() or 'unknown error'}"
@@ -173,7 +198,16 @@ def generate_thumbnail(
         "3",
         str(output_path),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    try:
+        result = _run_subprocess(
+            cmd,
+            timeout_seconds=THUMBNAIL_TIMEOUT_SECONDS,
+            error_prefix="Thumbnail generation failed",
+        )
+    except VideoProcessingError:
+        output_path.unlink(missing_ok=True)
+        raise
+
     if result.returncode != 0 or not output_path.is_file():
         # Retry from 0.0s in case keyframe seek overshot short clip
         fallback_cmd = [
@@ -189,8 +223,17 @@ def generate_thumbnail(
             "3",
             str(output_path),
         ]
-        fallback = subprocess.run(fallback_cmd, capture_output=True, text=True, check=False)
+        try:
+            fallback = _run_subprocess(
+                fallback_cmd,
+                timeout_seconds=THUMBNAIL_TIMEOUT_SECONDS,
+                error_prefix="Thumbnail generation failed",
+            )
+        except VideoProcessingError:
+            output_path.unlink(missing_ok=True)
+            raise
         if fallback.returncode != 0 or not output_path.is_file():
+            output_path.unlink(missing_ok=True)
             raise VideoProcessingError(
                 f"Failed to generate thumbnail: {fallback.stderr.strip() or result.stderr.strip()}"
             )
@@ -238,8 +281,20 @@ def extract_timestamped_frames(
         "3",
         output_pattern,
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    try:
+        result = _run_subprocess(
+            cmd,
+            timeout_seconds=FRAME_EXTRACT_TIMEOUT_SECONDS,
+            error_prefix="FFmpeg frame extraction failed",
+        )
+    except VideoProcessingError:
+        for partial in frames_dir.glob("*.jpg"):
+            partial.unlink(missing_ok=True)
+        raise
+
     if result.returncode != 0:
+        for partial in frames_dir.glob("*.jpg"):
+            partial.unlink(missing_ok=True)
         raise VideoProcessingError(
             f"FFmpeg frame extraction failed: {result.stderr.strip()}"
         )
@@ -264,10 +319,20 @@ def extract_timestamped_frames(
             "3",
             str(single_path),
         ]
-        single_res = subprocess.run(single_cmd, capture_output=True, text=True, check=False)
+        try:
+            single_res = _run_subprocess(
+                single_cmd,
+                timeout_seconds=THUMBNAIL_TIMEOUT_SECONDS,
+                error_prefix="FFmpeg fallback single-frame extraction failed",
+            )
+        except VideoProcessingError:
+            single_path.unlink(missing_ok=True)
+            raise
         if single_res.returncode == 0 and single_path.is_file():
             extracted_files = [single_path]
             pts_timestamps = [0.0]
+        else:
+            single_path.unlink(missing_ok=True)
 
     frames: list[ExtractedFrameInfo] = []
     for idx, frame_file in enumerate(extracted_files):

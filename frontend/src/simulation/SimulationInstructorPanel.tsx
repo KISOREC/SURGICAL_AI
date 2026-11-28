@@ -116,9 +116,12 @@ export function SimulationInstructorPanel({
   }, [narrationSpeed])
 
   useEffect(() => {
+    const audioEl = audioRef.current
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause()
+      if (audioEl) {
+        audioEl.pause()
+        audioEl.removeAttribute('src')
+        audioEl.load()
       }
     }
   }, [])

@@ -4,6 +4,45 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-milestone7.2] — Milestone 7, Stage 7.2: Reliability, Performance, Resource Management & Stress Testing
+
+Date: 2026-11-28
+Version: 0.1.0
+Feature: Stage 7.2 Hardening (Subprocess Timeouts, Atomic Staging, Engine Disposal, Unmount Media Buffer Release, Reliability Test Suite, Empirical Synthetic Benchmarks)
+Files created:
+- `backend/tests/test_reliability_7_2.py`
+Files modified:
+- `backend/app/video_processing/ffmpeg_service.py`
+- `backend/app/services/{video_service.py,processing_service.py,simulation_service.py}`
+- `backend/app/main.py`
+- `frontend/src/pages/LiveSimulationPage.tsx`
+- `frontend/src/simulation/{SyncedSimulationTrackPanel.tsx,SimulationInstructorPanel.tsx}`
+- `frontend/src/narration/NarrationPlayerPanel.tsx`
+- `frontend/src/video-player/SurgicalVideoPlayer.tsx`
+- `docs/{AI_HANDOFF.md,CHANGELOG.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md}`
+Changes made:
+- Added bounded subprocess timeouts (`FFPROBE_TIMEOUT_SECONDS=60`, `THUMBNAIL_TIMEOUT_SECONDS=60`, `FRAME_EXTRACT_TIMEOUT_SECONDS=180`, `.webm` transcode `180s`, combined MP4 export `300s`) with `subprocess.TimeoutExpired` handling and partial `.jpg`/temp artifact cleanup on failure.
+- Added atomic `.tmp` staging -> `.replace(...)` across `save_uploaded_video`, WebM-to-MP4 recording transcode, and `export_combined_simulation_video`, verified path-root confinement before opening export sources, and cleaned up `exports/sim_{id}_*` files during `delete_session`.
+- Disposed async SQLAlchemy `engine` cleanly inside FastAPI lifespan `finally` shutdown.
+- Released `<video>`, `<audio>`, offscreen capture `<canvas>` (`width/height = 0`), and `MediaRecorder` chunk buffers on unmount / `stopCamera` / `onstop`, and added missing-WAV `onError` caption-fallback messaging in `SyncedSimulationTrackPanel.tsx`.
+- Added 4 comprehensive Stage 7.2 automated tests covering `65s` 720p frame capping (`<= 60` monotonic PTS), short-clip fallback, note preservation, corrupted/oversize/duplicate/timeout cleanup, `SHA-256` original recording immutability on combined MP4 export, missing-file `404` resilience across all endpoints, and SQLite persistence across engine dispose/re-init.
+Dependencies added or removed: None.
+Reason for modification: Complete Stage 7.2 reliability, resource cleanup, fault tolerance, and benchmark verification prior to Stage 7.3.
+Testing & Empirical Benchmarks Performed (Windows-11-10.0.26300-SP0, Python 3.12.9, 12 CPUs, 15.34 GB RAM):
+- `pytest` (`test_api.py` + `test_licensing.py` + `test_reliability_7_2.py`): `18 passed in 52.38s` (0 failures, 0 skips).
+- `npm --prefix E:\Surgical-AI\frontend run build`: succeeded in `5.52s` (`dist/assets/index-Da4Pei3T.js`, `449.18 kB`).
+- Empirical benchmarks (`benchmark_7_2.py`):
+  - `short_4s_360p` (`0.07 MB`, `4.0s`): upload+auto-process `1182.5 ms`, probe `68.8 ms`, thumb `125.1 ms`, extract `4` frames `136.2 ms`, SAPI5 TTS (`10` segs) `6809.8 ms`.
+  - `long_65s_720p` (`86.99 MB`, `65.0s`): upload+auto-process `2133.1 ms`, probe `80.8 ms`, thumb `171.8 ms`, extract `60` frames `1041.9 ms`, SAPI5 TTS (`10` segs) `4576.9 ms`.
+  - Simulation combined MP4 export (`5s` MP4 + WAV + WebVTT): `370.6 ms` (`63.1 KB`).
+  - API latency: `health` `44.47 ms`, `videos` `19.83 ms`, `sim/status` `206.53 ms`, `sim/curriculum` `337.94 ms`; `tracemalloc` peak `184.83 MB` (`99.15 MB` post-cleanup).
+- Live HTTP sanity probe on `http://127.0.0.1:8000/api/v1/health` and `http://127.0.0.1:5173/`: both returned HTTP `200`.
+- Interactive Chrome DevTools Stage 7.2 UI re-check: **NOT TESTED** in this run because Google Chrome remote debugging (`DevToolsActivePort`) was inactive.
+Known issues:
+- See `docs/KNOWN_ISSUES.md`.
+
+---
+
 ## [0.1.0-public-release] — Public Product Release v0.1 (GitHub Publication, 10-Hour Trial & License Activation)
 
 Date: 2026-11-28

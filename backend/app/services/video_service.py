@@ -79,10 +79,11 @@ async def save_uploaded_video(
     video_id = str(uuid.uuid4())
     stored_filename = f"{video_id}{ext}"
     dest_path = settings.videos_dir / stored_filename
+    temp_path = settings.videos_dir / f".upload_{video_id}{ext}.tmp"
 
     total_bytes = 0
     try:
-        async with aiofiles.open(dest_path, "wb") as out_file:
+        async with aiofiles.open(temp_path, "wb") as out_file:
             while chunk := await file.read(UPLOAD_CHUNK_SIZE):
                 total_bytes += len(chunk)
                 if total_bytes > settings.max_upload_size_bytes:
@@ -92,18 +93,20 @@ async def save_uploaded_video(
                     )
                 await out_file.write(chunk)
     except Exception:
-        if dest_path.exists():
-            dest_path.unlink(missing_ok=True)
+        temp_path.unlink(missing_ok=True)
+        dest_path.unlink(missing_ok=True)
         raise
     finally:
         await file.close()
 
     if total_bytes == 0:
-        dest_path.unlink(missing_ok=True)
+        temp_path.unlink(missing_ok=True)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Uploaded video file is empty.",
         )
+
+    temp_path.replace(dest_path)
 
     clean_title = (title or Path(original_filename).stem).strip() or "Untitled Surgical Video"
     content_type = EXTENSION_CONTENT_TYPES.get(ext, file.content_type or "video/mp4")

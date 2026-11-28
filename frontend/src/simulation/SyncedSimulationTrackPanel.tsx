@@ -138,8 +138,13 @@ export function SyncedSimulationTrackPanel({
   }, [currentTime, isPlaying, playbackRate, syncEnabled, matchedSegment])
 
   useEffect(() => {
+    const audioEl = audioRef.current
     return () => {
-      if (audioRef.current) audioRef.current.pause()
+      if (audioEl) {
+        audioEl.pause()
+        audioEl.removeAttribute('src')
+        audioEl.load()
+      }
       onActiveCaptionChange?.(null)
     }
   }, [onActiveCaptionChange])
@@ -187,6 +192,11 @@ export function SyncedSimulationTrackPanel({
         onEnded={() => {
           manualPreviewIdRef.current = null
           setIsManualPreviewing(false)
+        }}
+        onError={() => {
+          manualPreviewIdRef.current = null
+          setIsManualPreviewing(false)
+          setAudioStatus('Audio WAV unavailable on disk; synchronized captions remain active.')
         }}
         className="hidden"
       />

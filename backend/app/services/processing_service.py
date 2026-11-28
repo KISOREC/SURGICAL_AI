@@ -2,6 +2,7 @@
 
 import asyncio
 from pathlib import Path
+import shutil
 
 from fastapi import HTTPException, status
 from sqlalchemy import delete, select
@@ -80,6 +81,7 @@ async def process_video(
     video_file = resolve_video_file(settings, video)
     thumb_path = settings.thumbnails_dir / f"{video.id}.jpg"
     frames_dir = settings.frames_dir / video.id
+    had_prior_thumbnail = thumb_path.is_file()
 
     def _run_ffmpeg_pipeline():
         probe = probe_video(video_file, settings)
@@ -107,6 +109,10 @@ async def process_video(
             detail=str(exc),
         ) from exc
     except VideoProcessingError as exc:
+        if not had_prior_thumbnail:
+            thumb_path.unlink(missing_ok=True)
+        if video.status != "processed" and frames_dir.is_dir():
+            shutil.rmtree(frames_dir, ignore_errors=True)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),

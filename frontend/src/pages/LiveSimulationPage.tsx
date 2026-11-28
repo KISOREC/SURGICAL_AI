@@ -147,6 +147,13 @@ export function LiveSimulationPage() {
     if (videoRef.current) {
       videoRef.current.srcObject = null
     }
+    if (captureCanvasRef.current) {
+      captureCanvasRef.current.width = 0
+      captureCanvasRef.current.height = 0
+      captureCanvasRef.current = null
+    }
+    inFlightRef.current = false
+    pendingDroppedRef.current = 0
     setTracksActiveCount(0)
     setIsRecording(false)
     setIsRecordingPaused(false)
@@ -470,6 +477,7 @@ export function LiveSimulationPage() {
         setIsRecording(false)
         setIsRecordingPaused(false)
         const blob = new Blob(recordedChunksRef.current, { type: mimeType })
+        recordedChunksRef.current = []
         if (blob.size > 0 && recordingSessionId) {
           const ext = mimeType.includes('mp4') ? 'mp4' : 'webm'
           recordingUploadMutation.mutate({
