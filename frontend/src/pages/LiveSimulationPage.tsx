@@ -518,14 +518,14 @@ export function LiveSimulationPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-2xl font-bold text-slate-900">
               Experimental Live Simulation Studio
             </h1>
-            <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+            <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
               LIVE SIMULATION MODE
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-500">
             Local webcam or box-simulator capture. Camera preview stays smooth and independent of
             low-FPS processing, and no video leaves your computer by default.
           </p>
@@ -535,10 +535,10 @@ export function LiveSimulationPage() {
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium ${
               cameraState === 'active'
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700'
                 : cameraState === 'permission_denied' || cameraState === 'disconnected'
-                  ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-                  : 'border-slate-700 bg-slate-900 text-slate-300'
+                  ? 'border-rose-500/40 bg-rose-500/15 text-rose-700'
+                  : 'border-slate-300 bg-white shadow-xs text-slate-700'
             }`}
           >
             {cameraState === 'active' ? (
@@ -553,15 +553,15 @@ export function LiveSimulationPage() {
           {simStatus && !simStatus.instrument_adapter.ready && (
             <span
               title={simStatus.instrument_adapter.reason}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-medium text-slate-300"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white shadow-xs px-3 py-1 font-medium text-slate-700"
             >
-              <ShieldAlert className="h-3.5 w-3.5 text-cyan-400" />
+              <ShieldAlert className="h-3.5 w-3.5 text-cyan-600" />
               Instrument AI: Standby
             </span>
           )}
 
           {isRecording && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/50 bg-rose-500/20 px-3 py-1 font-semibold text-rose-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/50 bg-rose-500/20 px-3 py-1 font-semibold text-rose-800">
               <CircleDot className="h-3.5 w-3.5 animate-pulse" />
               {isRecordingPaused ? 'REC PAUSED' : 'RECORDING LOCALLY'}
             </span>
@@ -572,7 +572,7 @@ export function LiveSimulationPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {/* Camera Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900 p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white shadow-xs p-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={selectedDeviceId}
@@ -583,7 +583,7 @@ export function LiveSimulationPage() {
                   }
                 }}
                 aria-label="Select camera device"
-                className="max-w-xs rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                className="max-w-xs rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-900"
               >
                 {devices.length === 0 ? (
                   <option value="">Default Camera Device</option>
@@ -600,7 +600,7 @@ export function LiveSimulationPage() {
                 type="button"
                 onClick={() => void refreshDevices()}
                 title="Refresh camera list"
-                className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800"
+                className="rounded-lg border border-slate-300 p-1.5 text-slate-700 hover:bg-slate-100"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
               </button>
@@ -611,7 +611,7 @@ export function LiveSimulationPage() {
                 <button
                   type="button"
                   onClick={() => void startCamera()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-cyan-400"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-1.5 font-semibold text-white hover:bg-cyan-700"
                 >
                   <Camera className="h-3.5 w-3.5" />
                   Start Camera
@@ -672,7 +672,7 @@ export function LiveSimulationPage() {
             {cameraState !== 'active' && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 p-6 text-center">
                 <CameraOff className="h-10 w-10 text-slate-500" />
-                <p className="mt-3 text-sm font-semibold text-white">
+                <p className="mt-3 text-sm font-semibold text-slate-900">
                   {cameraState === 'permission_denied'
                     ? 'Camera Permission Denied'
                     : cameraState === 'device_unavailable'
@@ -683,7 +683,7 @@ export function LiveSimulationPage() {
                           ? 'Requesting Browser Camera Permission...'
                           : 'Camera Preview Inactive'}
                 </p>
-                <p className="mt-1 max-w-md text-xs text-slate-400">
+                <p className="mt-1 max-w-md text-xs text-slate-500">
                   {cameraError ||
                     'Click "Start Camera" to grant local browser webcam access for simulation practice.'}
                 </p>
@@ -692,19 +692,19 @@ export function LiveSimulationPage() {
           </div>
 
           {/* Create Session & Current Session Controls */}
-          <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs">
+          <div className="space-y-4 rounded-xl border border-slate-200 bg-white shadow-xs p-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                <VideoIcon className="h-4 w-4 text-cyan-400" />
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <VideoIcon className="h-4 w-4 text-cyan-600" />
                 Simulation Session Setup &amp; Controls
               </h2>
               {currentSession && (
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] uppercase text-cyan-300">
+                  <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] uppercase text-cyan-700">
                     {currentSession.status}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-slate-200">
-                    <Clock className="h-3.5 w-3.5 text-cyan-400" />
+                  <span className="inline-flex items-center gap-1 font-mono text-slate-800">
+                    <Clock className="h-3.5 w-3.5 text-cyan-600" />
                     {formatDuration(displayElapsed)}
                   </span>
                 </div>
@@ -717,13 +717,13 @@ export function LiveSimulationPage() {
                 value={sessionTitle}
                 onChange={(e) => setSessionTitle(e.target.value)}
                 placeholder="New session title"
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-900"
               />
               <select
                 value={procedureType}
                 onChange={(e) => setProcedureType(e.target.value)}
                 aria-label="Procedure type"
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-900"
               >
                 <option value="laparoscopic_cholecystectomy">
                   Laparoscopic Cholecystectomy
@@ -734,7 +734,7 @@ export function LiveSimulationPage() {
                 value={simulationType}
                 onChange={(e) => setSimulationType(e.target.value)}
                 aria-label="Simulation type"
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-900"
               >
                 <option value="box_trainer">Box Trainer</option>
                 <option value="webcam_skill_practice">Webcam Skill Practice</option>
@@ -745,7 +745,7 @@ export function LiveSimulationPage() {
                 value={samplingFps}
                 onChange={(e) => setSamplingFps(Number(e.target.value))}
                 aria-label="Frame sampling rate"
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-900"
               >
                 <option value={1}>Sample 1 FPS</option>
                 <option value={1.5}>Sample 1.5 FPS</option>
@@ -755,7 +755,7 @@ export function LiveSimulationPage() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="flex cursor-pointer items-center gap-2 text-slate-300">
+              <label className="flex cursor-pointer items-center gap-2 text-slate-700">
                 <input
                   type="checkbox"
                   checked={arucoEnabled}
@@ -773,7 +773,7 @@ export function LiveSimulationPage() {
                   type="button"
                   onClick={() => createSessionMutation.mutate()}
                   disabled={createSessionMutation.isPending}
-                  className="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-cyan-400"
+                  className="rounded-lg bg-cyan-600 px-3 py-1.5 font-semibold text-white hover:bg-cyan-700"
                 >
                   {createSessionMutation.isPending ? 'Creating...' : 'New Session'}
                 </button>
@@ -781,13 +781,13 @@ export function LiveSimulationPage() {
             </div>
 
             {currentSession && (
-              <div className="space-y-3 border-t border-slate-800 pt-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px]">
+              <div className="space-y-3 border-t border-slate-200 pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px]">
                   <div>
-                    <p className="font-semibold text-white">
+                    <p className="font-semibold text-slate-900">
                       Active Session: {currentSession.title}
                     </p>
-                    <p className="text-slate-400">
+                    <p className="text-slate-500">
                       ID: <span className="font-mono">{currentSession.id.slice(0, 8)}</span> •{' '}
                       {currentSession.simulation_type.replace(/_/g, ' ')} • Started:{' '}
                       {currentSession.started_at
@@ -811,7 +811,7 @@ export function LiveSimulationPage() {
                           action: currentSession.status === 'created' ? 'start' : 'resume',
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-emerald-400"
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
                     >
                       <Play className="h-3.5 w-3.5" />
                       {currentSession.status === 'created' ? 'Start Session' : 'Resume'}
@@ -827,7 +827,7 @@ export function LiveSimulationPage() {
                           action: 'pause',
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-950 hover:bg-amber-300"
+                      className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-900 hover:bg-amber-300"
                     >
                       <Pause className="h-3.5 w-3.5" />
                       Pause
@@ -843,7 +843,7 @@ export function LiveSimulationPage() {
                           action: 'stop',
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 py-1.5 font-semibold text-rose-200 hover:bg-rose-500/25"
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 py-1.5 font-semibold text-rose-800 hover:bg-rose-500/25"
                     >
                       <Square className="h-3.5 w-3.5" />
                       Stop &amp; Finalize
@@ -853,38 +853,38 @@ export function LiveSimulationPage() {
 
                 {/* Pipeline Telemetry */}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <div className="rounded-lg border border-slate-800 bg-slate-950 p-2">
-                    <p className="text-[10px] text-slate-400">Processed Frames</p>
-                    <p className="font-mono text-sm font-semibold text-white">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                    <p className="text-[10px] text-slate-500">Processed Frames</p>
+                    <p className="font-mono text-sm font-semibold text-slate-900">
                       {currentSession.frames_processed_count}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-slate-800 bg-slate-950 p-2">
-                    <p className="text-[10px] text-slate-400">Dropped (Backpressure)</p>
-                    <p className="font-mono text-sm font-semibold text-amber-300">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                    <p className="text-[10px] text-slate-500">Dropped (Backpressure)</p>
+                    <p className="font-mono text-sm font-semibold text-amber-700">
                       {currentSession.frames_dropped_count}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-slate-800 bg-slate-950 p-2">
-                    <p className="text-[10px] text-slate-400">Last Frame Latency</p>
-                    <p className="font-mono text-sm font-semibold text-cyan-300">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                    <p className="text-[10px] text-slate-500">Last Frame Latency</p>
+                    <p className="font-mono text-sm font-semibold text-cyan-700">
                       {currentSession.last_processing_ms != null
                         ? `${currentSession.last_processing_ms} ms`
                         : '--'}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-slate-800 bg-slate-950 p-2">
-                    <p className="text-[10px] text-slate-400">Experimental ArUco (2D)</p>
-                    <p className="font-mono text-sm font-semibold text-emerald-300">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                    <p className="text-[10px] text-slate-500">Experimental ArUco (2D)</p>
+                    <p className="font-mono text-sm font-semibold text-emerald-700">
                       {latestMarkers.length}
                     </p>
                   </div>
                 </div>
 
                 {/* Optional Local Recording + Recovery */}
-                <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+                <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
+                    <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-700">
                       <input
                         type="checkbox"
                         checked={recordingConsent}
@@ -913,7 +913,7 @@ export function LiveSimulationPage() {
                         <button
                           type="button"
                           onClick={stopRecording}
-                          className="inline-flex items-center gap-1 rounded bg-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-950 hover:bg-white"
+                          className="inline-flex items-center gap-1 rounded bg-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-900 hover:bg-white"
                         >
                           <Square className="h-3 w-3" />
                           Stop &amp; Save Recording
@@ -923,20 +923,20 @@ export function LiveSimulationPage() {
                   </div>
 
                   {recordingUploadMutation.isPending && (
-                    <p className="text-[11px] text-cyan-300">
+                    <p className="text-[11px] text-cyan-700">
                       Saving original camera recording, linking synchronized live narration, and processing lesson timeline...
                     </p>
                   )}
 
                   {recordingError && (
-                    <p className="flex items-center gap-1 text-[11px] text-rose-300">
+                    <p className="flex items-center gap-1 text-[11px] text-rose-700">
                       <AlertTriangle className="h-3.5 w-3.5" />
                       {recordingError}
                     </p>
                   )}
 
                   {recoverableRecording && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800">
                       <span>
                         Interrupted recording recovered ({Math.round(recoverableRecording.blob.size / 1024)} KB)
                       </span>
@@ -949,7 +949,7 @@ export function LiveSimulationPage() {
                             filename: recoverableRecording.filename,
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded bg-amber-400 px-2.5 py-1 font-semibold text-slate-950 hover:bg-amber-300"
+                        className="inline-flex items-center gap-1 rounded bg-amber-400 px-2.5 py-1 font-semibold text-slate-900 hover:bg-amber-300"
                       >
                         <RotateCcw className="h-3 w-3" />
                         Recover &amp; Upload Partial Recording
@@ -961,7 +961,7 @@ export function LiveSimulationPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         to={savedLessonUrl || `/lessons/${currentSession.recorded_video_id}`}
-                        className="inline-flex items-center gap-1.5 rounded bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                        className="inline-flex items-center gap-1.5 rounded bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/25"
                       >
                         <PlayCircle className="h-3.5 w-3.5" />
                         Open Saved Recording in Post-Session Learning Mode
@@ -971,7 +971,7 @@ export function LiveSimulationPage() {
                           `/api/v1/simulation/sessions/${currentSession.id}/captions.vtt`,
                         )}
                         download
-                        className="inline-flex items-center gap-1 rounded border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
+                        className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-[11px] text-slate-700 hover:bg-slate-100"
                       >
                         <FileText className="h-3 w-3" />
                         Captions (.vtt)
@@ -982,7 +982,7 @@ export function LiveSimulationPage() {
                             `/api/v1/simulation/sessions/${currentSession.id}/export-combined`,
                           )}
                           download
-                          className="inline-flex items-center gap-1 rounded border border-cyan-500/40 px-2.5 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/10"
+                          className="inline-flex items-center gap-1 rounded border border-cyan-500/40 px-2.5 py-1 text-[11px] text-cyan-700 hover:bg-cyan-500/10"
                         >
                           <Download className="h-3 w-3" />
                           Export Combined Video+Audio
@@ -990,7 +990,7 @@ export function LiveSimulationPage() {
                       ) : (
                         <Link
                           to="/license"
-                          className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200 hover:bg-amber-500/20"
+                          className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-800 hover:bg-amber-500/20"
                         >
                           <Lock className="h-3 w-3" />
                           Combined MP4 Export (Requires Activated Key)
@@ -1005,9 +1005,9 @@ export function LiveSimulationPage() {
 
           {/* Click-to-Inspect Captured Frame Strip + Selected Frame Inspector */}
           {recentFrames.length > 0 && (
-            <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                <Film className="h-3.5 w-3.5 text-cyan-400" />
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-white shadow-xs p-4">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                <Film className="h-3.5 w-3.5 text-cyan-600" />
                 Live Captured Frame Timeline ({recentFrames.length}) — Click a frame to inspect
               </h3>
               <div className="flex gap-2 overflow-x-auto pb-1">
@@ -1021,7 +1021,7 @@ export function LiveSimulationPage() {
                       className={`shrink-0 overflow-hidden rounded-lg border text-left transition ${
                         active
                           ? 'border-cyan-400 ring-1 ring-cyan-400'
-                          : 'border-slate-800 bg-slate-950 hover:border-slate-600'
+                          : 'border-slate-200 bg-slate-50 hover:border-slate-600'
                       }`}
                     >
                       {failedFrames[frame.id] ? (
@@ -1038,7 +1038,7 @@ export function LiveSimulationPage() {
                           className="h-16 w-28 object-cover"
                         />
                       )}
-                      <div className="px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                      <div className="px-2 py-0.5 font-mono text-[10px] text-slate-700">
                         #{frame.frame_index} • {frame.timestamp_seconds.toFixed(1)}s
                       </div>
                     </button>
@@ -1054,23 +1054,23 @@ export function LiveSimulationPage() {
                     className="aspect-video w-full rounded border border-slate-800 object-cover"
                   />
                   <div className="space-y-1.5 text-[11px] sm:col-span-2">
-                    <p className="font-semibold text-white">
+                    <p className="font-semibold text-slate-900">
                       Frame #{selectedFrame.frame_index} at{' '}
                       {formatDuration(selectedFrame.timestamp_seconds)} (
                       {selectedFrame.timestamp_seconds.toFixed(2)}s)
                     </p>
-                    <p className="text-slate-400">
+                    <p className="text-slate-500">
                       Resolution: {selectedFrame.width ?? '?'}×{selectedFrame.height ?? '?'} •
                       Latency: {selectedFrame.processing_ms} ms
                     </p>
-                    <p className="text-amber-300">
+                    <p className="text-amber-700">
                       Instrument status:{' '}
                       {selectedFrame.instrument_status === 'checkpoint_required'
                         ? 'Instrument Detection Unavailable (checkpoint_required)'
                         : selectedFrame.instrument_status}
                     </p>
                     {selectedFrame.aruco_markers.length > 0 ? (
-                      <p className="text-emerald-300">
+                      <p className="text-emerald-700">
                         Experimental 2D ArUco Markers:{' '}
                         {selectedFrame.aruco_markers
                           .map(
@@ -1083,10 +1083,10 @@ export function LiveSimulationPage() {
                       <p className="text-slate-500">0 ArUco markers detected in this frame.</p>
                     )}
                     {relatedNotes.length > 0 && (
-                      <div className="border-t border-slate-800 pt-1">
-                        <p className="font-semibold text-amber-300">Notes near timestamp:</p>
+                      <div className="border-t border-slate-200 pt-1">
+                        <p className="font-semibold text-amber-700">Notes near timestamp:</p>
                         {relatedNotes.map((n) => (
-                          <p key={n.id} className="text-slate-200">
+                          <p key={n.id} className="text-slate-800">
                             [{formatDuration(n.timestamp)}] {n.educational_explanation}
                           </p>
                         ))}
@@ -1100,24 +1100,24 @@ export function LiveSimulationPage() {
 
           {/* Chronological Live Events Timeline */}
           {sessionEvents.length > 0 && (
-            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs">
-              <h3 className="font-semibold text-white">
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-white shadow-xs p-4 text-xs">
+              <h3 className="font-semibold text-slate-900">
                 Live Session Timeline Events ({sessionEvents.length})
               </h3>
               <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-[11px]">
                 {sessionEvents.map((ev) => (
                   <div
                     key={ev.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-800 bg-slate-950/60 px-2.5 py-1.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 bg-slate-50/60 px-2.5 py-1.5"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-cyan-300">
+                      <span className="font-mono text-cyan-700">
                         {formatDuration(ev.timestamp)}
                       </span>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase text-slate-300">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-slate-700">
                         {ev.event_type.replace(/_/g, ' ')}
                       </span>
-                      <span className="text-slate-200">{ev.educational_explanation}</span>
+                      <span className="text-slate-800">{ev.educational_explanation}</span>
                     </div>
                     <span className="text-[10px] text-slate-500">{ev.verification_status}</span>
                   </div>
@@ -1128,51 +1128,51 @@ export function LiveSimulationPage() {
 
           {/* Post-Session Educational Summary Card (when stopped/completed) */}
           {sessionDetail?.summary && (
-            <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-slate-900 p-4 text-xs">
+            <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-white shadow-xs p-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                   Post-Session Simulation Summary
                 </h3>
-                <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300">
+                <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-700">
                   Completed • {formatDuration(sessionDetail.summary.duration_seconds)}
                 </span>
               </div>
 
-              <p className="leading-relaxed text-slate-200">
+              <p className="leading-relaxed text-slate-800">
                 {sessionDetail.summary.educational_learning_summary}
               </p>
 
               <div className="grid gap-2 text-[11px] sm:grid-cols-3">
-                <div className="rounded border border-slate-800 bg-slate-950/70 p-2">
-                  <p className="text-slate-400">Frames &amp; Rate</p>
-                  <p className="font-semibold text-white">
+                <div className="rounded border border-slate-200 bg-slate-50/70 p-2">
+                  <p className="text-slate-500">Frames &amp; Rate</p>
+                  <p className="font-semibold text-slate-900">
                     {sessionDetail.summary.frames_processed_count} saved /{' '}
                     {sessionDetail.summary.frames_dropped_count} dropped @{' '}
                     {sessionDetail.summary.sampling_fps} FPS
                   </p>
                 </div>
-                <div className="rounded border border-slate-800 bg-slate-950/70 p-2">
-                  <p className="text-slate-400">Experimental ArUco IDs</p>
-                  <p className="font-semibold text-emerald-300">
+                <div className="rounded border border-slate-200 bg-slate-50/70 p-2">
+                  <p className="text-slate-500">Experimental ArUco IDs</p>
+                  <p className="font-semibold text-emerald-700">
                     {sessionDetail.summary.detected_marker_ids.length > 0
                       ? sessionDetail.summary.detected_marker_ids.join(', ')
                       : 'None recorded'}
                   </p>
                 </div>
-                <div className="rounded border border-slate-800 bg-slate-950/70 p-2">
-                  <p className="text-slate-400">Live Narration Logged</p>
-                  <p className="font-semibold text-cyan-300">
+                <div className="rounded border border-slate-200 bg-slate-50/70 p-2">
+                  <p className="text-slate-500">Live Narration Logged</p>
+                  <p className="font-semibold text-cyan-700">
                     {sessionDetail.summary.narration_segments_count} segment(s) (
                     {sessionDetail.summary.total_narrated_seconds.toFixed(1)}s)
                   </p>
                 </div>
               </div>
 
-              <p className="text-[11px] text-amber-200">
+              <p className="text-[11px] text-amber-800">
                 <strong>AI Status:</strong> {sessionDetail.summary.ai_predictions_summary}
               </p>
-              <p className="rounded border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-[10px] text-amber-200">
+              <p className="rounded border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-[10px] text-amber-800">
                 {sessionDetail.summary.competency_score_notice}
               </p>
             </div>
@@ -1180,8 +1180,8 @@ export function LiveSimulationPage() {
 
           {/* Persistent Past Sessions */}
           {sessions && sessions.length > 0 && (
-            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs">
-              <h3 className="font-semibold text-white">Saved Simulation Sessions</h3>
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-white shadow-xs p-4 text-xs">
+              <h3 className="font-semibold text-slate-900">Saved Simulation Sessions</h3>
               <div className="space-y-1.5">
                 {sessions.map((s) => (
                   <div
@@ -1189,7 +1189,7 @@ export function LiveSimulationPage() {
                     className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 ${
                       s.id === activeSessionId
                         ? 'border-cyan-500/50 bg-cyan-500/10'
-                        : 'border-slate-800 bg-slate-950/60'
+                        : 'border-slate-200 bg-slate-50/60'
                     }`}
                   >
                     <button
@@ -1200,8 +1200,8 @@ export function LiveSimulationPage() {
                       }}
                       className="text-left"
                     >
-                      <p className="font-medium text-white">{s.title}</p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="font-medium text-slate-900">{s.title}</p>
+                      <p className="text-[11px] text-slate-500">
                         {s.status} • {s.simulation_type.replace(/_/g, ' ')} •{' '}
                         {formatDuration(s.elapsed_seconds)} • {s.frames_processed_count} frames
                       </p>
@@ -1210,7 +1210,7 @@ export function LiveSimulationPage() {
                       {s.recorded_video_id && (
                         <Link
                           to={`/lessons/${s.recorded_video_id}`}
-                          className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-1 text-[11px] text-emerald-300 hover:bg-emerald-500/25"
+                          className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-1 text-[11px] text-emerald-700 hover:bg-emerald-500/25"
                         >
                           <CheckCircle2 className="h-3 w-3" />
                           Post-Session Replay
@@ -1220,7 +1220,7 @@ export function LiveSimulationPage() {
                         type="button"
                         onClick={() => deleteSessionMutation.mutate(s.id)}
                         title="Delete simulation session"
-                        className="rounded p-1 text-slate-500 hover:text-rose-400"
+                        className="rounded p-1 text-slate-500 hover:text-rose-600"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

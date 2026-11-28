@@ -138,16 +138,16 @@ export function LessonWorkspacePage() {
 
   if (!effectiveVideoId && allVideos && allVideos.items.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-800 bg-[#0b1322] p-10 text-center">
+      <div className="rounded-2xl border border-dashed border-slate-200 bg-white shadow-xs p-10 text-center">
         <Film className="mx-auto h-9 w-9 text-slate-500" />
-        <h2 className="mt-3 text-base font-semibold text-white">No Video Selected</h2>
-        <p className="mt-1 text-xs text-slate-400">
+        <h2 className="mt-3 text-base font-semibold text-slate-900">No Video Selected</h2>
+        <p className="mt-1 text-xs text-slate-500">
           Upload an educational surgical video or record a live simulation session to launch the AI
           Learning Workspace.
         </p>
         <Link
           to="/library"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-cyan-600 px-4 py-2 text-xs font-semibold text-white hover:bg-cyan-700"
         >
           Open Video Library
         </Link>
@@ -157,7 +157,7 @@ export function LessonWorkspacePage() {
 
   if (isLoading || !effectiveVideoId) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-[#0b1322] p-8 text-center text-sm text-slate-400">
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs p-8 text-center text-sm text-slate-500">
         Loading AI Learning Workspace...
       </div>
     )
@@ -166,10 +166,10 @@ export function LessonWorkspacePage() {
   if (isError || !video) {
     return (
       <div className="space-y-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6">
-        <p className="text-sm text-rose-300">Unable to load this surgical lesson.</p>
+        <p className="text-sm text-rose-700">Unable to load this surgical lesson.</p>
         <Link
           to="/library"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300 hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-700 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Video Library
@@ -196,12 +196,12 @@ export function LessonWorkspacePage() {
   return (
     <div className="space-y-5">
       {/* Workspace Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-[#0b1322] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white shadow-xs p-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Link
               to="/library"
-              className="inline-flex items-center gap-1 font-medium text-cyan-400 hover:text-cyan-300"
+              className="inline-flex items-center gap-1 font-medium text-cyan-600 hover:text-cyan-700"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Video Library
@@ -211,7 +211,7 @@ export function LessonWorkspacePage() {
                 aria-label="Switch active lesson video"
                 value={effectiveVideoId}
                 onChange={(e) => navigate(`/lessons/${e.target.value}`)}
-                className="max-w-xs rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-slate-200 focus:border-cyan-500 focus:outline-none"
+                className="max-w-xs rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] text-slate-800 focus:border-cyan-500 focus:outline-none"
               >
                 {allVideos.items.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -223,14 +223,14 @@ export function LessonWorkspacePage() {
           </div>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-lg font-bold text-white">{video.title}</h2>
+            <h2 className="truncate text-lg font-bold text-slate-900">{video.title}</h2>
             {simSync?.is_live_simulation_recording && (
-              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">
+              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-700">
                 Post-Session Learning Mode
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             {video.procedure_type.replace(/_/g, ' ')} • {video.original_filename} •{' '}
             {formatFileSize(video.file_size_bytes)}
             {video.width && video.height ? ` • ${video.width}×${video.height}` : ''}
@@ -240,13 +240,13 @@ export function LessonWorkspacePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-300">
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700">
             <span>Sample</span>
             <select
               aria-label="Frame sampling interval"
               value={intervalSeconds}
               onChange={(e) => setIntervalSeconds(Number(e.target.value))}
-              className="rounded bg-slate-900 px-1.5 py-0.5 text-xs text-white focus:outline-none"
+              className="rounded bg-white shadow-xs px-1.5 py-0.5 text-xs text-slate-900 focus:outline-none"
             >
               <option value={1}>1s</option>
               <option value={2}>2s</option>
@@ -259,7 +259,7 @@ export function LessonWorkspacePage() {
             type="button"
             onClick={() => processMutation.mutate()}
             disabled={processMutation.isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
           >
             <Cpu className="h-3.5 w-3.5" />
             {processMutation.isPending
@@ -269,15 +269,15 @@ export function LessonWorkspacePage() {
                 : 'Extract Frames'}
           </button>
 
-          <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-slate-300">
-            <Clock className="h-3.5 w-3.5 text-cyan-400" />
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700">
+            <Clock className="h-3.5 w-3.5 text-cyan-600" />
             <span className="font-mono">{formatDuration(currentTime)}</span>
           </div>
         </div>
       </div>
 
       {processError && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-800">
           {processError}
         </div>
       )}
@@ -316,7 +316,7 @@ export function LessonWorkspacePage() {
           <div
             role="tablist"
             aria-label="Workspace tools"
-            className="flex flex-wrap gap-1 rounded-xl border border-slate-800/80 bg-[#0b1322] p-1.5"
+            className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white shadow-xs p-1.5"
           >
             {tabs.map((tab) => {
               const Icon = tab.icon
@@ -330,8 +330,8 @@ export function LessonWorkspacePage() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                     active
-                      ? 'bg-cyan-500 text-slate-950 shadow-xs'
-                      : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                      ? 'bg-cyan-600 text-white hover:bg-cyan-700 shadow-xs'
+                      : 'text-slate-700 hover:bg-white shadow-xs hover:text-slate-900'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -387,12 +387,12 @@ export function LessonWorkspacePage() {
           )}
 
           {video.description && (
-            <div className="rounded-xl border border-slate-800/80 bg-[#0b1322] p-4">
-              <h3 className="flex items-center gap-2 text-xs font-semibold text-white">
-                <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
+            <div className="rounded-xl border border-slate-200 bg-white shadow-xs p-4">
+              <h3 className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                <BookOpen className="h-3.5 w-3.5 text-cyan-600" />
                 Lesson Overview Notes
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
                 {video.description}
               </p>
             </div>

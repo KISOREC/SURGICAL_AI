@@ -301,73 +301,73 @@ export function SimulationInstructorPanel({
       />
 
       {/* Mode Badge & Live Evidence Status */}
-      <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs">
+      <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white shadow-xs p-4 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Eye className="h-4 w-4 text-cyan-400" />
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <Eye className="h-4 w-4 text-cyan-600" />
             Live Evidence Status
           </h2>
-          <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+          <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
             LIVE SIMULATION MODE
           </span>
         </div>
         {!evidence ? (
-          <p className="text-slate-400">
+          <p className="text-slate-500">
             Create and start a simulation session to track captured frames, ArUco coordinates, and evidence boundaries.
           </p>
         ) : (
           <div className="space-y-2 text-[11px]">
             <div>
-              <p className="flex items-center gap-1 font-semibold text-slate-200">
-                <Film className="h-3 w-3 text-slate-400" />
+              <p className="flex items-center gap-1 font-semibold text-slate-800">
+                <Film className="h-3 w-3 text-slate-500" />
                 Frame Captured
               </p>
-              <p className="mt-0.5 text-slate-300">{evidence.frame_captured[0]}</p>
+              <p className="mt-0.5 text-slate-700">{evidence.frame_captured[0]}</p>
             </div>
             <div>
-              <p className="flex items-center gap-1 font-semibold text-teal-300">
+              <p className="flex items-center gap-1 font-semibold text-teal-700">
                 <Eye className="h-3 w-3" />
                 Frame Inspected
               </p>
               {evidence.frame_inspected.map((line, i) => (
-                <p key={i} className="mt-0.5 text-slate-300">
+                <p key={i} className="mt-0.5 text-slate-700">
                   {line}
                 </p>
               ))}
             </div>
             <div>
-              <p className="flex items-center gap-1 font-semibold text-cyan-300">
+              <p className="flex items-center gap-1 font-semibold text-cyan-700">
                 <Sparkles className="h-3 w-3" />
                 AI Prediction
               </p>
-              <p className="mt-0.5 text-amber-200">{evidence.ai_predictions[0]}</p>
+              <p className="mt-0.5 text-amber-800">{evidence.ai_predictions[0]}</p>
             </div>
             <div>
-              <p className="flex items-center gap-1 font-semibold text-emerald-300">
+              <p className="flex items-center gap-1 font-semibold text-emerald-700">
                 <CheckCircle2 className="h-3 w-3" />
                 Educator Verified
               </p>
-              <p className="mt-0.5 text-slate-300">{evidence.educator_verified[0]}</p>
+              <p className="mt-0.5 text-slate-700">{evidence.educator_verified[0]}</p>
             </div>
           </div>
         )}
       </div>
 
       {/* Synchronized Curriculum-Guided Instructor */}
-      <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs">
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white shadow-xs p-4 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
             <BookOpen className="h-4 w-4 text-indigo-400" />
             Synchronized Live Instructor
           </h2>
-          <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] font-semibold text-indigo-300">
+          <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
             Curriculum-Guided (Not Camera Vision)
           </span>
         </div>
 
         {/* Spoken & Auto-Curriculum Toggles */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px]">
-          <label className="flex cursor-pointer items-center gap-1.5 text-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px]">
+          <label className="flex cursor-pointer items-center gap-1.5 text-slate-800">
             <input
               type="checkbox"
               checked={spokenEnabled}
@@ -381,14 +381,14 @@ export function SimulationInstructorPanel({
               className="accent-emerald-400"
             />
             {spokenEnabled ? (
-              <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
+              <Volume2 className="h-3.5 w-3.5 text-emerald-600" />
             ) : (
-              <VolumeX className="h-3.5 w-3.5 text-slate-400" />
+              <VolumeX className="h-3.5 w-3.5 text-slate-500" />
             )}
             Spoken Narration {spokenEnabled ? 'Enabled' : 'Muted (Text Only)'}
           </label>
 
-          <label className="flex cursor-pointer items-center gap-1.5 text-slate-300">
+          <label className="flex cursor-pointer items-center gap-1.5 text-slate-700">
             <input
               type="checkbox"
               checked={autoAdvanceCurriculum}
@@ -400,7 +400,7 @@ export function SimulationInstructorPanel({
         </div>
 
         {stages.length > 0 && activeStage && (
-          <div className="space-y-2.5 rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+          <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
             <div className="flex flex-wrap gap-1">
               {stages.map((st, idx) => (
                 <button
@@ -409,8 +409,8 @@ export function SimulationInstructorPanel({
                   onClick={() => setSelectedStageIdx(idx)}
                   className={`rounded px-2 py-1 text-[10px] font-medium transition ${
                     idx === selectedStageIdx
-                      ? 'bg-indigo-500 text-white'
-                      : 'bg-slate-900 text-slate-400 hover:text-white'
+                      ? 'bg-indigo-500 text-slate-900'
+                      : 'bg-white shadow-xs text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   {idx + 1}. {st.display_name}
@@ -419,25 +419,25 @@ export function SimulationInstructorPanel({
             </div>
 
             <div className="space-y-1.5 text-[11px]">
-              <p className="text-xs font-semibold text-white">
+              <p className="text-xs font-semibold text-slate-900">
                 Stage {activeStage.stage_index}: {activeStage.display_name}
               </p>
-              <p className="text-slate-200">
-                <strong className="text-slate-300">Covers:</strong> {activeStage.what_it_covers}
+              <p className="text-slate-800">
+                <strong className="text-slate-700">Covers:</strong> {activeStage.what_it_covers}
               </p>
-              <p className="text-slate-300">
-                <strong className="text-slate-200">Why it matters:</strong> {activeStage.why_it_matters}
+              <p className="text-slate-700">
+                <strong className="text-slate-800">Why it matters:</strong> {activeStage.why_it_matters}
               </p>
-              <p className="text-slate-300">
-                <strong className="text-cyan-300">Anatomy:</strong>{' '}
+              <p className="text-slate-700">
+                <strong className="text-cyan-700">Anatomy:</strong>{' '}
                 {activeStage.relevant_anatomy.join(', ')}
               </p>
-              <p className="text-slate-300">
-                <strong className="text-emerald-300">Instruments:</strong>{' '}
+              <p className="text-slate-700">
+                <strong className="text-emerald-700">Instruments:</strong>{' '}
                 {activeStage.relevant_instruments.join(', ')}
               </p>
-              <p className="text-slate-400">
-                <strong className="text-slate-300">Terminology:</strong>{' '}
+              <p className="text-slate-500">
+                <strong className="text-slate-700">Terminology:</strong>{' '}
                 {activeStage.key_terminology.join(' • ')}
               </p>
               {activeStage.learning_questions.length > 0 && (
@@ -445,19 +445,19 @@ export function SimulationInstructorPanel({
                   <strong>Study Prompt:</strong> {activeStage.learning_questions[0]}
                 </p>
               )}
-              <p className="rounded border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-200">
+              <p className="rounded border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-800">
                 {activeStage.non_visual_notice}
               </p>
             </div>
 
             {/* Narration Playback & Clock Recording Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   disabled={!sessionReady || triggerStageMutation.isPending}
                   onClick={() => triggerStageMutation.mutate(selectedStageIdx)}
-                  className="inline-flex items-center gap-1 rounded bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
                 >
                   <Play className="h-3.5 w-3.5" />
                   {triggerStageMutation.isPending
@@ -472,7 +472,7 @@ export function SimulationInstructorPanel({
                     <button
                       type="button"
                       onClick={togglePauseResumeAudio}
-                      className="inline-flex items-center gap-1 rounded border border-slate-700 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-800"
+                      className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-[11px] text-slate-800 hover:bg-slate-100"
                     >
                       {isAudioPlaying ? (
                         <Pause className="h-3 w-3" />
@@ -485,7 +485,7 @@ export function SimulationInstructorPanel({
                       type="button"
                       onClick={replayAudio}
                       title="Replay current explanation"
-                      className="rounded border border-slate-700 p-1 text-slate-300 hover:bg-slate-800"
+                      className="rounded border border-slate-300 p-1 text-slate-700 hover:bg-slate-100"
                     >
                       <RotateCcw className="h-3 w-3" />
                     </button>
@@ -493,7 +493,7 @@ export function SimulationInstructorPanel({
                       type="button"
                       onClick={stopAudio}
                       title="Stop narration"
-                      className="rounded border border-slate-700 p-1 text-slate-300 hover:bg-slate-800"
+                      className="rounded border border-slate-300 p-1 text-slate-700 hover:bg-slate-100"
                     >
                       <Square className="h-3 w-3" />
                     </button>
@@ -509,8 +509,8 @@ export function SimulationInstructorPanel({
                     onClick={() => setNarrationSpeed(spd)}
                     className={`rounded px-1.5 py-0.5 text-[10px] ${
                       narrationSpeed === spd
-                        ? 'bg-cyan-500/20 text-cyan-300'
-                        : 'text-slate-400 hover:text-white'
+                        ? 'bg-cyan-500/20 text-cyan-700'
+                        : 'text-slate-500 hover:text-slate-900'
                     }`}
                   >
                     {spd}x
@@ -520,7 +520,7 @@ export function SimulationInstructorPanel({
             </div>
 
             {!sessionReady && (
-              <p className="text-[10px] text-amber-300">
+              <p className="text-[10px] text-amber-700">
                 Create and start a simulation session to record synchronized instructor narration timestamps.
               </p>
             )}
@@ -529,8 +529,8 @@ export function SimulationInstructorPanel({
 
         {/* Synchronized Captions & Audio Feedback */}
         {currentSeg && (
-          <div className="space-y-1 rounded-lg border border-cyan-500/30 bg-slate-950 p-2.5 text-[11px]">
-            <div className="flex items-center justify-between gap-2 text-[10px] text-cyan-300">
+          <div className="space-y-1 rounded-lg border border-cyan-500/30 bg-slate-50 p-2.5 text-[11px]">
+            <div className="flex items-center justify-between gap-2 text-[10px] text-cyan-700">
               <span className="font-semibold uppercase">
                 Live Caption ({currentSeg.title})
               </span>
@@ -541,12 +541,12 @@ export function SimulationInstructorPanel({
                   : '--:--'}
               </span>
             </div>
-            <p className="leading-relaxed text-slate-200">{currentSeg.script_text}</p>
+            <p className="leading-relaxed text-slate-800">{currentSeg.script_text}</p>
           </div>
         )}
 
         {audioNotice && (
-          <p className="flex items-start gap-1.5 rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+          <p className="flex items-start gap-1.5 rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{audioNotice}</span>
           </p>
@@ -554,8 +554,8 @@ export function SimulationInstructorPanel({
 
         {/* Recorded Synchronized Segments */}
         {narrationSegments.length > 0 && (
-          <div className="space-y-1.5 border-t border-slate-800 pt-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          <div className="space-y-1.5 border-t border-slate-200 pt-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               Recorded Session Narration ({narrationSegments.length})
             </p>
             <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
@@ -567,11 +567,11 @@ export function SimulationInstructorPanel({
                   className={`flex w-full items-center justify-between gap-2 rounded border px-2 py-1.5 text-left text-[11px] transition ${
                     currentSeg?.id === seg.id
                       ? 'border-cyan-500/50 bg-cyan-500/10 text-white'
-                      : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700'
+                      : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:border-slate-300'
                   }`}
                 >
                   <span className="truncate font-medium">{seg.title}</span>
-                  <span className="shrink-0 font-mono text-[10px] text-emerald-300">
+                  <span className="shrink-0 font-mono text-[10px] text-emerald-700">
                     {formatDuration(seg.start_timestamp)}–
                     {seg.end_timestamp != null ? formatDuration(seg.end_timestamp) : '...'}
                   </span>
@@ -585,19 +585,19 @@ export function SimulationInstructorPanel({
       {/* Session-gated Study Notes & Bookmarks */}
       <form
         onSubmit={(e) => handleAddNote(e, 'study_note')}
-        className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs"
+        className="space-y-2 rounded-xl border border-slate-200 bg-white shadow-xs p-4 text-xs"
       >
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 font-semibold text-white">
+          <span className="flex items-center gap-1.5 font-semibold text-slate-900">
             <BookmarkPlus className="h-4 w-4 text-amber-400" />
             Timestamped Note &amp; Bookmark
           </span>
-          <span className="font-mono text-[11px] text-cyan-300">
+          <span className="font-mono text-[11px] text-cyan-700">
             @ {formatDuration(elapsedSeconds)}
           </span>
         </div>
         {!sessionReady ? (
-          <p className="rounded border border-slate-800 bg-slate-950 px-3 py-2 text-[11px] text-slate-400">
+          <p className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
             Notes and bookmarks unlock after you create a simulation session.
           </p>
         ) : (
@@ -607,7 +607,7 @@ export function SimulationInstructorPanel({
               value={noteTitle}
               onChange={(e) => setNoteTitle(e.target.value)}
               placeholder="Label (optional)"
-              className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white placeholder:text-slate-500"
+              className="w-full rounded border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-900 placeholder:text-slate-500"
             />
             <div className="flex flex-wrap gap-2">
               <input
@@ -615,12 +615,12 @@ export function SimulationInstructorPanel({
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 placeholder="Record simulation observation or study note..."
-                className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white placeholder:text-slate-500"
+                className="min-w-0 flex-1 rounded border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-slate-900 placeholder:text-slate-500"
               />
               <button
                 type="submit"
                 disabled={!noteText.trim() || noteMutation.isPending}
-                className="rounded bg-amber-400 px-3 py-1.5 font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+                className="rounded bg-amber-400 px-3 py-1.5 font-semibold text-slate-900 hover:bg-amber-300 disabled:opacity-50"
               >
                 Save Note
               </button>
@@ -629,7 +629,7 @@ export function SimulationInstructorPanel({
                 onClick={(e) => handleAddNote(e, 'bookmark')}
                 disabled={noteMutation.isPending}
                 title="Bookmark current timestamp"
-                className="inline-flex items-center gap-1 rounded border border-amber-500/40 px-2.5 py-1.5 font-semibold text-amber-300 hover:bg-amber-500/10 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded border border-amber-500/40 px-2.5 py-1.5 font-semibold text-amber-700 hover:bg-amber-500/10 disabled:opacity-50"
               >
                 <Bookmark className="h-3.5 w-3.5" />
                 Bookmark
@@ -640,13 +640,13 @@ export function SimulationInstructorPanel({
       </form>
 
       {/* Session-gated Live Q&A */}
-      <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-4 text-xs">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <MessageSquare className="h-4 w-4 text-cyan-400" />
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white shadow-xs p-4 text-xs">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <MessageSquare className="h-4 w-4 text-cyan-600" />
           Ask Simulation Instructor
         </h2>
         {!sessionReady ? (
-          <p className="rounded border border-slate-800 bg-slate-950 px-3 py-2 text-[11px] text-slate-400">
+          <p className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
             Session-aware questions require an active or saved simulation session.
           </p>
         ) : (
@@ -656,12 +656,12 @@ export function SimulationInstructorPanel({
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Ask about anatomy, instruments, or CVS..."
-              className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-white placeholder:text-slate-500"
+              className="flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-slate-900 placeholder:text-slate-500"
             />
             <button
               type="submit"
               disabled={!question.trim() || askMutation.isPending}
-              className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               Ask
@@ -673,7 +673,7 @@ export function SimulationInstructorPanel({
           <button
             type="button"
             onClick={handleResumeAfterQuestion}
-            className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/30"
+            className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/30"
           >
             <Play className="h-3 w-3" />
             Resume Paused Narration
@@ -681,15 +681,15 @@ export function SimulationInstructorPanel({
         )}
 
         {answer && (
-          <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/80 p-3 text-[11px]">
-            <p className="text-slate-100">{answer.answer_summary}</p>
+          <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/80 p-3 text-[11px]">
+            <p className="text-slate-900">{answer.answer_summary}</p>
             {answer.references.length > 0 && (
-              <p className="text-[10px] text-cyan-300">
+              <p className="text-[10px] text-cyan-700">
                 Sources: {answer.references.map((r) => r.source_title).join(' • ')}
               </p>
             )}
-            <div className="border-t border-slate-800 pt-2 text-amber-200/90">
-              <p className="flex items-center gap-1 font-semibold text-amber-300">
+            <div className="border-t border-slate-200 pt-2 text-amber-800">
+              <p className="flex items-center gap-1 font-semibold text-amber-700">
                 <AlertTriangle className="h-3 w-3" />
                 Uncertain or Unverified
               </p>

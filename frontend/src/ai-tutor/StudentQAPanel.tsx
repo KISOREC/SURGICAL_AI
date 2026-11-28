@@ -47,13 +47,13 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <div className="space-y-3 rounded-xl border border-slate-200 bg-white shadow-xs p-4">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <MessageSquare className="h-4 w-4 text-cyan-400" />
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <MessageSquare className="h-4 w-4 text-cyan-600" />
           Ask Surgical Instructor
         </h2>
-        <span className="font-mono text-[11px] text-cyan-300">
+        <span className="font-mono text-[11px] text-cyan-700">
           @ {formatDuration(currentTime)}
         </span>
       </div>
@@ -68,7 +68,7 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
                 setQuestion(prompt)
                 askMutation.mutate(prompt)
               }}
-              className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-left text-[11px] text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-200"
+              className="rounded-full border border-slate-300 bg-slate-50 px-2.5 py-1 text-left text-[11px] text-slate-700 transition hover:border-cyan-500/50 hover:text-cyan-800"
             >
               {prompt}
             </button>
@@ -81,12 +81,12 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder={`Ask about ${formatDuration(currentTime)}...`}
-            className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+            className="flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
           />
           <button
             type="submit"
             disabled={askMutation.isPending || !question.trim()}
-            className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
             {askMutation.isPending ? '...' : 'Ask'}
@@ -95,22 +95,22 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
       </FeatureGateNotice>
 
       {askMutation.isError && (
-        <p className="rounded border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-300">
+        <p className="rounded border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-700">
           Failed to submit question. Verify the backend API is running.
         </p>
       )}
 
       {answer && (
-        <div className="space-y-3 rounded-lg border border-slate-800 bg-slate-950/80 p-3 text-xs">
-          <p className="leading-relaxed text-slate-100">{answer.answer_summary}</p>
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/80 p-3 text-xs">
+          <p className="leading-relaxed text-slate-900">{answer.answer_summary}</p>
 
-          <div className="space-y-2 border-t border-slate-800 pt-2 text-[11px]">
+          <div className="space-y-2 border-t border-slate-200 pt-2 text-[11px]">
             <div>
-              <p className="flex items-center gap-1 font-semibold text-slate-200">
-                <Film className="h-3 w-3 text-slate-400" />
+              <p className="flex items-center gap-1 font-semibold text-slate-800">
+                <Film className="h-3 w-3 text-slate-500" />
                 Frame Extracted
               </p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-300">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-700">
                 {answer.frame_extracted.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
@@ -118,11 +118,11 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
             </div>
 
             <div>
-              <p className="flex items-center gap-1 font-semibold text-teal-300">
+              <p className="flex items-center gap-1 font-semibold text-teal-700">
                 <Eye className="h-3 w-3" />
                 Frame Inspected
               </p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-300">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-700">
                 {answer.frame_inspected.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
@@ -130,11 +130,11 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
             </div>
 
             <div>
-              <p className="flex items-center gap-1 font-semibold text-cyan-300">
+              <p className="flex items-center gap-1 font-semibold text-cyan-700">
                 <Sparkles className="h-3 w-3" />
                 AI Prediction
               </p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-300">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-700">
                 {answer.ai_predictions.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
@@ -142,11 +142,11 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
             </div>
 
             <div>
-              <p className="flex items-center gap-1 font-semibold text-emerald-300">
+              <p className="flex items-center gap-1 font-semibold text-emerald-700">
                 <CheckCircle2 className="h-3 w-3" />
                 Educator Verified
               </p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-300">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-700">
                 {answer.educator_verified.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
@@ -155,11 +155,11 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
 
             {answer.established_medical_knowledge.length > 0 && (
               <div>
-                <p className="flex items-center gap-1 font-semibold text-indigo-300">
+                <p className="flex items-center gap-1 font-semibold text-indigo-700">
                   <BookOpen className="h-3 w-3" />
                   Established Medical Knowledge (Cited)
                 </p>
-                <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-300">
+                <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-700">
                   {answer.established_medical_knowledge.map((item, idx) => (
                     <li key={idx}>{item}</li>
                   ))}
@@ -168,11 +168,11 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
             )}
 
             <div>
-              <p className="flex items-center gap-1 font-semibold text-amber-300">
+              <p className="flex items-center gap-1 font-semibold text-amber-700">
                 <AlertTriangle className="h-3 w-3" />
                 Uncertain or Unverified
               </p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-amber-200/90">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-amber-800">
                 {answer.uncertain_or_unverified.map((item, idx) => (
                   <li key={idx}>{item}</li>
                 ))}
@@ -181,8 +181,8 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
           </div>
 
           {answer.references.length > 0 && (
-            <div className="border-t border-slate-800 pt-2 text-[10px] text-slate-400">
-              <span className="flex items-center gap-1 font-medium text-slate-300">
+            <div className="border-t border-slate-200 pt-2 text-[10px] text-slate-500">
+              <span className="flex items-center gap-1 font-medium text-slate-700">
                 <HelpCircle className="h-3 w-3" />
                 Sources ({answer.llm_provider}):
               </span>

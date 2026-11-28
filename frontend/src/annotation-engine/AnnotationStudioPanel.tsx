@@ -136,14 +136,14 @@ export function AnnotationStudioPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <div className="space-y-4 rounded-xl border border-slate-200 bg-white shadow-xs p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Layers className="h-4 w-4 text-cyan-400" />
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <Layers className="h-4 w-4 text-cyan-600" />
             Visual Highlighting &amp; Annotations
           </h2>
-          <p className="mt-0.5 text-[11px] text-slate-400">
+          <p className="mt-0.5 text-[11px] text-slate-500">
             Overlays originate strictly from verified coordinates, CV detections, or
             non-spatial callouts (never LLM-invented boxes).
           </p>
@@ -155,8 +155,8 @@ export function AnnotationStudioPanel({
             onClick={onToggleOverlays}
             className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 ${
               showOverlays
-                ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300'
-                : 'border-slate-700 text-slate-400'
+                ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-700'
+                : 'border-slate-300 text-slate-500'
             }`}
           >
             {showOverlays ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
@@ -168,8 +168,8 @@ export function AnnotationStudioPanel({
             onClick={onToggleDimming}
             className={`rounded-lg border px-2.5 py-1 ${
               allowDimming
-                ? 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300'
-                : 'border-slate-700 text-slate-400'
+                ? 'border-indigo-500/40 bg-indigo-500/15 text-indigo-700'
+                : 'border-slate-300 text-slate-500'
             }`}
           >
             Spotlight Dimming
@@ -180,8 +180,8 @@ export function AnnotationStudioPanel({
             onClick={onToggleZoomPanel}
             className={`rounded-lg border px-2.5 py-1 ${
               showZoomPanel
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                : 'border-slate-700 text-slate-400'
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700'
+                : 'border-slate-300 text-slate-500'
             }`}
           >
             Zoom Panel
@@ -192,7 +192,7 @@ export function AnnotationStudioPanel({
             onClick={() => syncMutation.mutate()}
             disabled={syncMutation.isPending}
             title="Create non-spatial text callouts from verified/detected phase events (or localization-unavailable notice)"
-            className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 font-semibold text-slate-900 hover:bg-amber-300 disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" />
             {syncMutation.isPending ? 'Syncing...' : 'Sync Event Callouts'}
@@ -203,10 +203,10 @@ export function AnnotationStudioPanel({
       {/* Educator Verified Annotation Authoring */}
       <form
         onSubmit={handleSubmit}
-        className="space-y-2.5 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs"
+        className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-medium text-slate-200">
+          <span className="font-medium text-slate-800">
             Add Verified Overlay at {formatDuration(currentTime)}
           </span>
           <button
@@ -214,8 +214,8 @@ export function AnnotationStudioPanel({
             onClick={onToggleAuthoringMode}
             className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-semibold transition ${
               authoringMode
-                ? 'bg-cyan-400 text-slate-950'
-                : 'border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10'
+                ? 'bg-cyan-400 text-white'
+                : 'border border-cyan-500/40 text-cyan-700 hover:bg-cyan-500/10'
             }`}
           >
             <Crosshair className="h-3.5 w-3.5" />
@@ -224,7 +224,7 @@ export function AnnotationStudioPanel({
         </div>
 
         {pickedRegion && (
-          <p className="font-mono text-[11px] text-emerald-300">
+          <p className="font-mono text-[11px] text-emerald-700">
             Captured normalized target: x={pickedRegion.x}, y={pickedRegion.y}
             {pickedRegion.width ? `, w=${pickedRegion.width}, h=${pickedRegion.height}` : ''}
           </p>
@@ -234,7 +234,7 @@ export function AnnotationStudioPanel({
           <select
             value={type}
             onChange={(e) => setType(e.target.value as AnnotationType)}
-            className="rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-white"
+            className="rounded border border-slate-300 bg-white shadow-xs px-2 py-1.5 text-slate-900"
           >
             <option value="arrow">Arrow</option>
             <option value="box">Bounding Box</option>
@@ -246,7 +246,7 @@ export function AnnotationStudioPanel({
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as AnnotationCategory)}
-            className="rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-white"
+            className="rounded border border-slate-300 bg-white shadow-xs px-2 py-1.5 text-slate-900"
           >
             <option value="anatomy">Anatomy</option>
             <option value="instrument">Instrument</option>
@@ -260,11 +260,11 @@ export function AnnotationStudioPanel({
             max={60}
             value={duration}
             onChange={(e) => setDuration(Number(e.target.value))}
-            className="rounded border border-slate-700 bg-slate-900 px-2 py-1.5 text-white"
+            className="rounded border border-slate-300 bg-white shadow-xs px-2 py-1.5 text-slate-900"
             title="Duration (seconds)"
           />
 
-          <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
+          <label className="flex items-center gap-1.5 text-[11px] text-slate-700">
             <input
               type="checkbox"
               checked={dimBackground}
@@ -281,24 +281,24 @@ export function AnnotationStudioPanel({
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder="Label (e.g., Hepatocystic Triangle Region)"
-            className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white placeholder:text-slate-500"
+            className="rounded border border-slate-300 bg-white shadow-xs px-2.5 py-1.5 text-slate-900 placeholder:text-slate-500"
           />
           <input
             type="text"
             value={explanation}
             onChange={(e) => setExplanation(e.target.value)}
             placeholder="Educational explanation (optional)"
-            className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white placeholder:text-slate-500"
+            className="rounded border border-slate-300 bg-white shadow-xs px-2.5 py-1.5 text-slate-900 placeholder:text-slate-500"
           />
         </div>
 
-        {formError && <p className="text-[11px] text-rose-300">{formError}</p>}
+        {formError && <p className="text-[11px] text-rose-700">{formError}</p>}
 
         <div className="flex justify-end">
           <button
             type="submit"
             disabled={createMutation.isPending}
-            className="rounded bg-cyan-500 px-3 py-1 font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+            className="rounded bg-cyan-600 px-3 py-1 font-semibold text-white hover:bg-cyan-700 disabled:opacity-50"
           >
             {createMutation.isPending ? 'Saving...' : 'Save Overlay'}
           </button>
@@ -311,28 +311,28 @@ export function AnnotationStudioPanel({
           {annotations.map((ann) => (
             <div
               key={ann.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-xs"
+              className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/60 px-2.5 py-1.5 text-xs"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => requestSeek(ann.timestamp)}
-                  className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] text-cyan-300 hover:bg-cyan-500/25"
+                  className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] text-cyan-700 hover:bg-cyan-500/25"
                 >
                   <Clock className="h-3 w-3" />
                   {formatDuration(ann.timestamp)}
                 </button>
-                <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700">
                   {ann.type}
                 </span>
-                <span className="font-medium text-white">{ann.label}</span>
-                <span className="text-[10px] text-slate-400">({ann.source})</span>
+                <span className="font-medium text-slate-900">{ann.label}</span>
+                <span className="text-[10px] text-slate-500">({ann.source})</span>
               </div>
               <button
                 type="button"
                 onClick={() => deleteMutation.mutate(ann.id)}
                 title="Delete annotation"
-                className="rounded p-1 text-slate-500 hover:text-rose-400"
+                className="rounded p-1 text-slate-500 hover:text-rose-600"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

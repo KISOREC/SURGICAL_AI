@@ -35,18 +35,18 @@ export function GuidedDemoDrawer() {
   return (
     <aside
       aria-label="Guided Product Demonstration"
-      className="fixed right-4 bottom-4 z-50 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-cyan-500/35 bg-[#0b1322]/95 p-4 shadow-2xl shadow-cyan-950/50 backdrop-blur-xl"
+      className="fixed right-4 bottom-4 z-50 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-cyan-500/35 bg-white/95 p-4 shadow-2xl shadow-cyan-950/50 backdrop-blur-xl"
     >
-      <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-3">
+      <div className="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2">
-          <div className="rounded-lg bg-cyan-500/15 p-1.5 text-cyan-300">
+          <div className="rounded-lg bg-cyan-500/15 p-1.5 text-cyan-700">
             <Compass className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-[10px] font-semibold tracking-wider text-cyan-300 uppercase">
+            <p className="text-[10px] font-semibold tracking-wider text-cyan-700 uppercase">
               Product Presentation Mode
             </p>
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-slate-900">
               Step {current.step} of {JUDGE_DEMO_STEPS.length}: {current.title}
             </h2>
           </div>
@@ -55,15 +55,15 @@ export function GuidedDemoDrawer() {
           type="button"
           onClick={closeDrawer}
           aria-label="Close guided demo"
-          className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+          className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
       <div className="mt-3 space-y-2.5 text-xs">
-        <p className="leading-relaxed text-slate-200">{current.subtitle}</p>
-        <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px] text-cyan-200/90">
+        <p className="leading-relaxed text-slate-800">{current.subtitle}</p>
+        <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px] text-cyan-800">
           Presenter Tip: {current.hint}
         </div>
 
@@ -82,7 +82,7 @@ export function GuidedDemoDrawer() {
                     ? 'bg-cyan-400'
                     : done
                       ? 'bg-emerald-400/80'
-                      : 'bg-slate-800 hover:bg-slate-700'
+                      : 'bg-slate-100 hover:bg-slate-700'
                 }`}
               />
             )
@@ -90,13 +90,13 @@ export function GuidedDemoDrawer() {
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3 text-xs">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => goToStep(Math.max(0, activeStepIndex - 1))}
             disabled={activeStepIndex === 0}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-40"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             Prev
@@ -109,7 +109,7 @@ export function GuidedDemoDrawer() {
                 goToStep(activeStepIndex + 1)
               }
             }}
-            className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-cyan-400"
+            className="inline-flex items-center gap-1 rounded-lg bg-cyan-600 px-3 py-1.5 font-semibold text-white hover:bg-cyan-700"
           >
             {activeStepIndex + 1 < JUDGE_DEMO_STEPS.length ? (
               <>
@@ -129,7 +129,7 @@ export function GuidedDemoDrawer() {
           <button
             type="button"
             onClick={() => navigate(current.route)}
-            className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-[11px] text-cyan-300 hover:bg-slate-800"
+            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-[11px] text-cyan-700 hover:bg-slate-100"
           >
             Go to Screen
           </button>
@@ -137,7 +137,7 @@ export function GuidedDemoDrawer() {
             type="button"
             onClick={resetDemo}
             title="Reset demo progress"
-            className="rounded-lg border border-slate-800 p-1.5 text-slate-400 hover:text-white"
+            className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:text-slate-900"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>

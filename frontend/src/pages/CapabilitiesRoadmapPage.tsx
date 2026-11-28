@@ -105,17 +105,17 @@ export function CapabilitiesRoadmapPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-800/80 bg-[#0b1322] p-6">
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-xs p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl space-y-2">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/12 px-2.5 py-0.5 text-[11px] font-medium text-cyan-200">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/12 px-2.5 py-0.5 text-[11px] font-medium text-cyan-800">
               <BookOpen className="h-3.5 w-3.5" />
               Transparency, Documentation &amp; Product Roadmap
             </div>
-            <h2 className="text-xl font-bold text-white">
+            <h2 className="text-xl font-bold text-slate-900">
               Product Capabilities &amp; Architecture Boundary
             </h2>
-            <p className="text-xs leading-relaxed text-slate-300">
+            <p className="text-xs leading-relaxed text-slate-700">
               Surgical AI separates shipping functionality from experimental integrations and
               future model-checkpoint milestones. Automated visual clinical classification never
               fabricates detections when checkpoints are absent.
@@ -125,36 +125,36 @@ export function CapabilitiesRoadmapPage() {
       </section>
 
       {/* Live Local Diagnostics (Consolidated cleanly from scattered warnings) */}
-      <section className="rounded-2xl border border-slate-800/80 bg-[#0b1322] p-5">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <Activity className="h-4 w-4 text-cyan-400" />
+      <section className="rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <Activity className="h-4 w-4 text-cyan-600" />
           Live Local Runtime &amp; Checkpoint Diagnostics
         </h3>
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4 text-xs">
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <p className="text-[11px] text-slate-400">API &amp; Database</p>
-            <p className="mt-1 font-semibold text-emerald-300">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <p className="text-[11px] text-slate-500">API &amp; Database</p>
+            <p className="mt-1 font-semibold text-emerald-700">
               {health ? `${health.status.toUpperCase()} • ${health.database_status}` : 'Checking...'}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <p className="text-[11px] text-slate-400">FFmpeg Media Engine</p>
-            <p className="mt-1 font-semibold text-slate-100">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <p className="text-[11px] text-slate-500">FFmpeg Media Engine</p>
+            <p className="mt-1 font-semibold text-slate-900">
               {health?.ffmpeg_available ? 'Available (MP4/Frames/Export)' : 'Unavailable'}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <p className="text-[11px] text-slate-400">Phase Recognition Adapter</p>
-            <p className="mt-1 font-semibold text-slate-200">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <p className="text-[11px] text-slate-500">Phase Recognition Adapter</p>
+            <p className="mt-1 font-semibold text-slate-800">
               {phaseAdapter?.ready ? 'Checkpoint Ready' : 'Standby (Checkpoint Required)'}
             </p>
             <p className="mt-1 line-clamp-2 text-[10px] text-slate-500">
               {phaseAdapter?.architecture ?? 'MobileNetV3-Small + MS-TCN'}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <p className="text-[11px] text-slate-400">Instrument Detection Adapter</p>
-            <p className="mt-1 font-semibold text-slate-200">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <p className="text-[11px] text-slate-500">Instrument Detection Adapter</p>
+            <p className="mt-1 font-semibold text-slate-800">
               {instAdapter?.ready ? 'Checkpoint Ready' : 'Standby (Checkpoint Required)'}
             </p>
             <p className="mt-1 text-[10px] text-slate-500">
@@ -168,13 +168,13 @@ export function CapabilitiesRoadmapPage() {
 
       {/* Three Honest Pillars: Implemented, Experimental, Planned */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="space-y-3 rounded-2xl border border-emerald-500/25 bg-[#0b1322] p-5">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
+        <section className="space-y-3 rounded-2xl border border-emerald-500/25 bg-white shadow-xs p-5">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
               <CheckCircle2 className="h-4 w-4" />
               IMPLEMENTED
             </h3>
-            <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+            <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
               {IMPLEMENTED_CAPABILITIES.length}
             </span>
           </div>
@@ -182,10 +182,10 @@ export function CapabilitiesRoadmapPage() {
             {IMPLEMENTED_CAPABILITIES.map((item) => (
               <div
                 key={item.name}
-                className="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3"
+                className="rounded-xl border border-slate-200 bg-slate-50/60 p-3"
               >
-                <p className="text-xs font-semibold text-white">{item.name}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                <p className="text-xs font-semibold text-slate-900">{item.name}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
                   {item.detail}
                 </p>
               </div>
@@ -193,13 +193,13 @@ export function CapabilitiesRoadmapPage() {
           </div>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-sky-500/25 bg-[#0b1322] p-5">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-sky-300">
+        <section className="space-y-3 rounded-2xl border border-sky-500/25 bg-white shadow-xs p-5">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-sky-700">
               <FlaskConical className="h-4 w-4" />
               EXPERIMENTAL / NOT YET VALIDATED
             </h3>
-            <span className="rounded bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
+            <span className="rounded bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
               {EXPERIMENTAL_CAPABILITIES.length}
             </span>
           </div>
@@ -207,35 +207,35 @@ export function CapabilitiesRoadmapPage() {
             {EXPERIMENTAL_CAPABILITIES.map((item) => (
               <div
                 key={item.name}
-                className="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3"
+                className="rounded-xl border border-slate-200 bg-slate-50/60 p-3"
               >
-                <p className="text-xs font-semibold text-white">{item.name}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                <p className="text-xs font-semibold text-slate-900">{item.name}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
                   {item.detail}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-[11px] text-slate-300">
-            <p className="flex items-center gap-1.5 font-semibold text-cyan-300">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-700">
+            <p className="flex items-center gap-1.5 font-semibold text-cyan-700">
               <ShieldAlert className="h-3.5 w-3.5" />
               Educational Safety Boundary
             </p>
-            <p className="mt-1 text-slate-400">
+            <p className="mt-1 text-slate-500">
               All simulation, ArUco tracking, and AI outputs are strictly educational and never
               compute clinical competency scores or surgical decisions.
             </p>
           </div>
         </section>
 
-        <section className="space-y-3 rounded-2xl border border-slate-800 bg-[#0b1322] p-5">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-200">
-              <Clock className="h-4 w-4 text-slate-400" />
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white shadow-xs p-5">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+              <Clock className="h-4 w-4 text-slate-500" />
               PLANNED
             </h3>
-            <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+            <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
               {PLANNED_CAPABILITIES.length}
             </span>
           </div>
@@ -243,13 +243,13 @@ export function CapabilitiesRoadmapPage() {
             {PLANNED_CAPABILITIES.map((item) => (
               <div
                 key={item.name}
-                className="rounded-xl border border-slate-800/80 bg-slate-950/50 p-3"
+                className="rounded-xl border border-slate-200 bg-slate-50/50 p-3"
               >
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
                   <Cpu className="h-3 w-3 text-slate-500" />
                   {item.name}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
                   {item.detail}
                 </p>
               </div>

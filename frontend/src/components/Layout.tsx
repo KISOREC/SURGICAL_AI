@@ -119,15 +119,15 @@ export function Layout({ children }: { children: ReactNode }) {
             onClick={() => setMobileMenuOpen(false)}
             className="flex items-center gap-2.5 overflow-hidden"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/20 to-teal-500/10 text-cyan-300">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/20 to-teal-500/10 text-cyan-700">
               <Stethoscope className="h-4.5 w-4.5" />
             </div>
             {!compact && (
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold tracking-tight text-white">
+                <p className="truncate text-sm font-bold tracking-tight text-slate-900">
                   SURGICAL AI
                 </p>
-                <p className="truncate text-[10px] font-medium text-slate-400">
+                <p className="truncate text-[10px] font-medium text-slate-500">
                   Surgical Education Platform
                 </p>
               </div>
@@ -138,7 +138,7 @@ export function Layout({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setSidebarCollapsed((c) => !c)}
             aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-800/80 hover:text-white lg:inline-flex"
+            className="hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:inline-flex"
           >
             {compact ? (
               <PanelLeftOpen className="h-4 w-4" />
@@ -164,8 +164,8 @@ export function Layout({ children }: { children: ReactNode }) {
                   const active = isActive || lessonWorkspaceActive
                   return `flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition ${
                     active
-                      ? 'border border-cyan-500/30 bg-cyan-500/12 text-cyan-200 shadow-sm'
-                      : 'border border-transparent text-slate-400 hover:bg-slate-900 hover:text-slate-100'
+                      ? 'border border-cyan-500/30 bg-cyan-500/12 text-cyan-800 shadow-sm'
+                      : 'border border-transparent text-slate-500 hover:bg-white shadow-xs hover:text-slate-900'
                   }`
                 }}
               >
@@ -178,33 +178,33 @@ export function Layout({ children }: { children: ReactNode }) {
       </div>
 
       {!compact && (
-        <div className="space-y-2 border-t border-slate-800/80 pt-3">
+        <div className="space-y-2 border-t border-slate-200 pt-3">
           {isJudgeDemo ? (
             <Link
               to="/settings"
               className="block rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs transition hover:border-cyan-400/50"
             >
-              <div className="flex items-center gap-1.5 font-semibold text-cyan-200">
-                <Award className="h-3.5 w-3.5 text-cyan-300" />
+              <div className="flex items-center gap-1.5 font-semibold text-cyan-800">
+                <Award className="h-3.5 w-3.5 text-cyan-700" />
                 Judge Demo Edition
               </div>
-              <p className="mt-1 text-[11px] text-slate-300">
+              <p className="mt-1 text-[11px] text-slate-700">
                 {entitlement?.judge_demo_event_name ?? 'Authorized Demonstration Profile'}
               </p>
             </Link>
           ) : (
             <Link
               to="/settings"
-              className="block rounded-xl border border-slate-800 bg-slate-900/80 p-3 text-xs transition hover:border-slate-700"
+              className="block rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs transition hover:border-slate-300"
             >
-              <p className="font-medium text-slate-200">
+              <p className="font-medium text-slate-800">
                 {entitlement?.state === 'ACTIVATED'
                   ? 'Licensed Workstation'
                   : entitlement
                     ? `Trial: ${formatTrialHoursMinutes(entitlement.trial_remaining_seconds)}`
                     : 'Access & License'}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-400">
+              <p className="mt-0.5 text-[11px] text-slate-500">
                 Manage trial, license key &amp; system status
               </p>
             </Link>
@@ -215,10 +215,10 @@ export function Layout({ children }: { children: ReactNode }) {
   )
 
   return (
-    <div className="flex min-h-screen bg-[#060b14] text-slate-100">
+    <div className="flex min-h-screen bg-[#f3f7fb] text-slate-900">
       {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-slate-800/80 bg-[#080f1c] p-3 transition-all duration-200 lg:block ${
+        className={`hidden shrink-0 border-r border-slate-200 bg-white p-3 transition-all duration-200 lg:block ${
           sidebarCollapsed ? 'w-[72px]' : 'w-64'
         }`}
       >
@@ -232,13 +232,13 @@ export function Layout({ children }: { children: ReactNode }) {
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 flex w-64 flex-col border-r border-slate-800 bg-[#080f1c] p-3">
+          <aside className="relative z-10 flex w-64 flex-col border-r border-slate-200 bg-white p-3">
             <div className="mb-2 flex justify-end">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation menu"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -251,22 +251,22 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#080f1c]/90 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-xs backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open navigation menu"
-                className="rounded-lg border border-slate-800 p-1.5 text-slate-300 hover:bg-slate-800 lg:hidden"
+                className="rounded-lg border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden"
               >
                 <Menu className="h-4 w-4" />
               </button>
               <div>
-                <p className="text-[10px] font-medium tracking-wide text-slate-400 uppercase">
+                <p className="text-[10px] font-medium tracking-wide text-slate-500 uppercase">
                   Surgical AI • {pageMeta.breadcrumb}
                 </p>
-                <h1 className="text-sm font-semibold text-white sm:text-base">
+                <h1 className="text-sm font-semibold text-slate-900 sm:text-base">
                   {pageMeta.title}
                 </h1>
               </div>
@@ -290,7 +290,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={openDrawer}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/12 px-2.5 py-1.5 font-medium text-cyan-200 transition hover:bg-cyan-500/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/12 px-2.5 py-1.5 font-medium text-cyan-800 transition hover:bg-cyan-500/20"
               >
                 <Compass className="h-3.5 w-3.5" />
                 Guided Demo
@@ -301,14 +301,14 @@ export function Layout({ children }: { children: ReactNode }) {
                   to="/settings"
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium transition ${
                     isJudgeDemo
-                      ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200'
+                      ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-800'
                       : entitlement.state === 'ACTIVATED'
-                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700'
                         : entitlement.state === 'EXPIRED'
-                          ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                          ? 'border-rose-500/40 bg-rose-500/15 text-rose-700'
                           : entitlement.state === 'ACTIVE'
-                            ? 'border-teal-500/40 bg-teal-500/15 text-teal-200'
-                            : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                            ? 'border-teal-500/40 bg-teal-500/15 text-teal-800'
+                            : 'border-amber-500/40 bg-amber-500/10 text-amber-800'
                   }`}
                 >
                   {isJudgeDemo ? (
@@ -342,10 +342,10 @@ export function Layout({ children }: { children: ReactNode }) {
                 title="System & capability status"
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${
                   isError
-                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-700'
                     : health?.status === 'ok'
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                      : 'border-slate-700 bg-slate-900 text-slate-300'
+                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700'
+                      : 'border-slate-300 bg-white shadow-xs text-slate-700'
                 }`}
               >
                 <Activity className="h-3.5 w-3.5" />
@@ -357,7 +357,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <Link
                 to="/settings"
                 aria-label="Open Settings"
-                className="rounded-lg border border-slate-800 p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               >
                 <Settings className="h-4 w-4" />
               </Link>
@@ -366,15 +366,15 @@ export function Layout({ children }: { children: ReactNode }) {
         </header>
 
         {networkUnavailable && (
-          <div className="border-b border-rose-500/30 bg-rose-500/10 px-4 py-2 text-center text-xs text-rose-200">
+          <div className="border-b border-rose-500/30 bg-rose-500/10 px-4 py-2 text-center text-xs text-rose-800">
             Backend connection interrupted — check local FastAPI server status on port 8000.
           </div>
         )}
 
         {showAccessNoticeBar && entitlement && (
-          <div className="border-b border-cyan-500/20 bg-slate-900/90 px-4 py-2 text-xs">
+          <div className="border-b border-cyan-500/20 bg-white px-4 py-2 text-xs">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-              <p className="text-slate-200">
+              <p className="text-slate-800">
                 {entitlement.state === 'EXPIRED'
                   ? 'Your 10-hour trial allowance has ended. Saved lessons and study notes remain viewable; enter a license key to unlock new processing.'
                   : entitlement.state === 'PAUSED'
@@ -386,14 +386,14 @@ export function Layout({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     onClick={() => void beginOrResumeTrial()}
-                    className="rounded-lg bg-emerald-500 px-3 py-1 font-semibold text-slate-950 hover:bg-emerald-400"
+                    className="rounded-lg bg-emerald-600 px-3 py-1 font-semibold text-white hover:bg-emerald-700"
                   >
                     {entitlement.state === 'NOT_STARTED' ? 'Start 10-Hour Trial' : 'Resume Trial'}
                   </button>
                 )}
                 <Link
                   to="/settings"
-                  className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 font-semibold text-cyan-200 hover:bg-cyan-500/20"
+                  className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 font-semibold text-cyan-800 hover:bg-cyan-500/20"
                 >
                   Open Access Screen
                 </Link>
@@ -406,9 +406,9 @@ export function Layout({ children }: { children: ReactNode }) {
           {children}
         </main>
 
-        <footer className="border-t border-slate-800/70 bg-[#080f1c]/70 px-4 py-2.5 text-center text-[11px] text-slate-400">
+        <footer className="border-t border-slate-200 bg-white/95 px-4 py-2.5 text-center text-[11px] text-slate-500">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-cyan-400/80" />
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-cyan-600" />
             Educational &amp; simulation-training platform only. Never use for live clinical
             navigation or in place of qualified surgical supervision.
           </span>

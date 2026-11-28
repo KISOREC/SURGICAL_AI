@@ -66,15 +66,15 @@ export function SelfCheckQuizPanel({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white shadow-xs p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-            <ClipboardCheck className="h-4 w-4 text-cyan-400" />
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <ClipboardCheck className="h-4 w-4 text-cyan-600" />
             Self-Check Review Questions
           </h2>
           {questions.length > 0 && (
             <div className="flex items-center gap-2">
-              <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
+              <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-cyan-700">
                 Score: {correctCount}/{questions.length} ({scorePercent}%)
               </span>
               {answeredCount > 0 && (
@@ -82,7 +82,7 @@ export function SelfCheckQuizPanel({
                   type="button"
                   onClick={handleReset}
                   title="Reset quiz answers"
-                  className="rounded border border-slate-700 p-1 text-slate-400 hover:text-white"
+                  className="rounded border border-slate-300 p-1 text-slate-500 hover:text-slate-900"
                 >
                   <RotateCcw className="h-3 w-3" />
                 </button>
@@ -92,7 +92,7 @@ export function SelfCheckQuizPanel({
         </div>
 
         {questions.length === 0 ? (
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Generate the lesson to load procedure-aligned self-check questions.
           </p>
         ) : (
@@ -104,9 +104,9 @@ export function SelfCheckQuizPanel({
               return (
                 <div
                   key={q.id}
-                  className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs"
+                  className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs"
                 >
-                  <p className="font-medium text-slate-100">
+                  <p className="font-medium text-slate-900">
                     {qIdx + 1}. {q.question}
                   </p>
                   <div className="space-y-1.5">
@@ -120,9 +120,9 @@ export function SelfCheckQuizPanel({
                           className={`w-full rounded border px-2.5 py-1.5 text-left text-[11px] transition ${
                             isChosen
                               ? optIdx === q.correct_index
-                                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-200'
-                                : 'border-rose-500/60 bg-rose-500/15 text-rose-200'
-                              : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600'
+                                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-800'
+                                : 'border-rose-500/60 bg-rose-500/15 text-rose-800'
+                              : 'border-slate-200 bg-white shadow-xs text-slate-700 hover:border-slate-600'
                           }`}
                         >
                           {opt}
@@ -134,8 +134,8 @@ export function SelfCheckQuizPanel({
                     <div
                       className={`flex items-start gap-1.5 rounded p-2 text-[11px] ${
                         correct
-                          ? 'bg-emerald-500/10 text-emerald-200'
-                          : 'bg-amber-500/10 text-amber-200'
+                          ? 'bg-emerald-500/10 text-emerald-800'
+                          : 'bg-amber-500/10 text-amber-800'
                       }`}
                     >
                       {correct ? (
@@ -154,26 +154,26 @@ export function SelfCheckQuizPanel({
       </div>
 
       {references.length > 0 && (
-        <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-4">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-            <BookOpen className="h-4 w-4 text-cyan-400" />
+        <div className="space-y-2 rounded-xl border border-slate-200 bg-white shadow-xs p-4">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <BookOpen className="h-4 w-4 text-cyan-600" />
             Educational References
           </h2>
-          <ul className="space-y-2 text-[11px] text-slate-300">
+          <ul className="space-y-2 text-[11px] text-slate-700">
             {references.map((ref, idx) => (
               <li
                 key={idx}
-                className="rounded border border-slate-800 bg-slate-950/60 p-2"
+                className="rounded border border-slate-200 bg-slate-50/60 p-2"
               >
-                <p className="font-medium text-white">{ref.source_title}</p>
-                <p className="text-slate-400">
+                <p className="font-medium text-slate-900">{ref.source_title}</p>
+                <p className="text-slate-500">
                   {ref.author} • {ref.page_or_section} • {ref.license}
                 </p>
                 <a
                   href={ref.url_or_identifier}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-cyan-400 hover:underline"
+                  className="text-cyan-600 hover:underline"
                 >
                   {ref.url_or_identifier}
                 </a>

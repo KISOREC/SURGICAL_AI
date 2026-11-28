@@ -174,7 +174,7 @@ export function SyncedSimulationTrackPanel({
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-slate-900 p-4 text-xs">
+    <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-white shadow-xs p-4 text-xs">
       <audio
         ref={audioRef}
         onLoadedMetadata={() => {
@@ -201,23 +201,23 @@ export function SyncedSimulationTrackPanel({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">
+          <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-700">
             POST-SESSION LEARNING MODE
           </span>
-          <h2 className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-white">
-            <Volume2 className="h-4 w-4 text-emerald-400" />
+          <h2 className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+            <Volume2 className="h-4 w-4 text-emerald-600" />
             Synchronized Live Simulation Narration
           </h2>
         </div>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-slate-300">
+      <p className="text-[11px] leading-relaxed text-slate-700">
         Original camera video stream is preserved untouched. Instructor audio and
         captions play in sync with video time, pause/resume together, and match{' '}
-        <span className="font-mono text-cyan-300">{playbackRate}x</span> speed.
+        <span className="font-mono text-cyan-700">{playbackRate}x</span> speed.
       </p>
 
-      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
         <label className="flex cursor-pointer items-center gap-1.5">
           <input
             type="checkbox"
@@ -248,14 +248,14 @@ export function SyncedSimulationTrackPanel({
       </div>
 
       {audioStatus && (
-        <p className="rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+        <p className="rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800">
           {audioStatus}
         </p>
       )}
 
       {matchedSegment && (
-        <div className="space-y-1 rounded-lg border border-cyan-500/40 bg-slate-950 p-2.5 text-[11px]">
-          <div className="flex items-center justify-between text-[10px] text-cyan-300">
+        <div className="space-y-1 rounded-lg border border-cyan-500/40 bg-slate-50 p-2.5 text-[11px]">
+          <div className="flex items-center justify-between text-[10px] text-cyan-700">
             <span className="font-semibold uppercase">
               Active @ {formatDuration(currentTime)} • {matchedSegment.title}
             </span>
@@ -264,12 +264,12 @@ export function SyncedSimulationTrackPanel({
               {formatDuration(getSegmentWindowEnd(matchedSegment))}
             </span>
           </div>
-          <p className="text-slate-200">{matchedSegment.script_text}</p>
+          <p className="text-slate-800">{matchedSegment.script_text}</p>
         </div>
       )}
 
       {segments.length === 0 ? (
-        <p className="rounded border border-dashed border-slate-800 p-3 text-[11px] text-slate-400">
+        <p className="rounded border border-dashed border-slate-200 p-3 text-[11px] text-slate-500">
           No live instructor narration segments were logged during this simulation recording.
           You can generate a standalone structured lesson below.
         </p>
@@ -284,34 +284,34 @@ export function SyncedSimulationTrackPanel({
                 className={`rounded-lg border p-2 text-[11px] transition ${
                   isCurrent
                     ? 'border-emerald-400/60 bg-emerald-500/10'
-                    : 'border-slate-800 bg-slate-950/60'
+                    : 'border-slate-200 bg-slate-50/60'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => jumpAndReplaySegment(seg)}
-                    className="flex items-center gap-1.5 text-left font-medium text-white hover:text-cyan-300"
+                    className="flex items-center gap-1.5 text-left font-medium text-slate-900 hover:text-cyan-700"
                   >
                     {isCurrent && (isPlaying || isManualPreviewing) ? (
-                      <Pause className="h-3 w-3 text-emerald-300" />
+                      <Pause className="h-3 w-3 text-emerald-700" />
                     ) : (
-                      <Play className="h-3 w-3 text-cyan-300" />
+                      <Play className="h-3 w-3 text-cyan-700" />
                     )}
                     {seg.title}
                   </button>
-                  <span className="font-mono text-[10px] text-emerald-300">
+                  <span className="font-mono text-[10px] text-emerald-700">
                     {formatDuration(seg.start_timestamp)}–
                     {formatDuration(getSegmentWindowEnd(seg))}
                   </span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-slate-400">{seg.script_text}</p>
+                <p className="mt-1 line-clamp-2 text-slate-500">{seg.script_text}</p>
                 <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
                   <span>{seg.teaching_mode} • {seg.audio_url ? 'WAV audio stored' : 'Transcript only'}</span>
                   <button
                     type="button"
                     onClick={() => jumpAndReplaySegment(seg)}
-                    className="inline-flex items-center gap-1 text-cyan-300 hover:underline"
+                    className="inline-flex items-center gap-1 text-cyan-700 hover:underline"
                   >
                     <RotateCcw className="h-2.5 w-2.5" />
                     Replay
@@ -324,13 +324,13 @@ export function SyncedSimulationTrackPanel({
       )}
 
       {syncData.summary && (
-        <div className="space-y-1 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-[11px]">
-          <p className="flex items-center gap-1 font-semibold text-white">
+        <div className="space-y-1 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-[11px]">
+          <p className="flex items-center gap-1 font-semibold text-slate-900">
             <BookOpen className="h-3.5 w-3.5 text-indigo-400" />
             Simulation Learning Summary
           </p>
-          <p className="text-slate-300">{syncData.summary.educational_learning_summary}</p>
-          <p className="text-[10px] text-amber-300/90">
+          <p className="text-slate-700">{syncData.summary.educational_learning_summary}</p>
+          <p className="text-[10px] text-amber-700/90">
             {syncData.summary.competency_score_notice}
           </p>
         </div>
@@ -341,7 +341,7 @@ export function SyncedSimulationTrackPanel({
           <a
             href={resolveMediaUrl(syncData.captions_vtt_url)}
             download
-            className="inline-flex items-center gap-1 rounded border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-[11px] text-slate-700 hover:bg-slate-100"
           >
             <FileText className="h-3 w-3" />
             Captions (.vtt)
@@ -352,7 +352,7 @@ export function SyncedSimulationTrackPanel({
             <a
               href={resolveMediaUrl(syncData.combined_export_url)}
               download
-              className="inline-flex items-center gap-1 rounded border border-cyan-500/40 px-2.5 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/10"
+              className="inline-flex items-center gap-1 rounded border border-cyan-500/40 px-2.5 py-1 text-[11px] text-cyan-700 hover:bg-cyan-500/10"
             >
               <Download className="h-3 w-3" />
               Export Combined MP4
@@ -360,7 +360,7 @@ export function SyncedSimulationTrackPanel({
           ) : (
             <Link
               to="/license"
-              className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200 hover:bg-amber-500/20"
+              className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-800 hover:bg-amber-500/20"
               title="Combined MP4 export requires an Activated License Key"
             >
               <Lock className="h-3 w-3" />

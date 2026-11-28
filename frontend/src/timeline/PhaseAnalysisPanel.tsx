@@ -106,15 +106,15 @@ export function PhaseAnalysisPanel({
   })
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <div className="space-y-4 rounded-xl border border-slate-200 bg-white shadow-xs p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-            <BrainCircuit className="h-4 w-4 text-cyan-400" />
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <BrainCircuit className="h-4 w-4 text-cyan-600" />
             Surgical Phase Timeline
           </h2>
           {primaryAdapter && (
-            <p className="mt-0.5 text-[11px] text-slate-400">
+            <p className="mt-0.5 text-[11px] text-slate-500">
               Adapter: <span className="font-mono">{primaryAdapter.adapter_name}</span> •{' '}
               {primaryAdapter.architecture}
             </p>
@@ -126,8 +126,8 @@ export function PhaseAnalysisPanel({
             <span
               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] ${
                 primaryAdapter.ready
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                  : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700'
+                  : 'border-amber-500/30 bg-amber-500/10 text-amber-700'
               }`}
             >
               {primaryAdapter.ready ? (
@@ -143,7 +143,7 @@ export function PhaseAnalysisPanel({
             type="button"
             onClick={() => analyzeMutation.mutate()}
             disabled={analyzeMutation.isPending}
-            className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-50"
+            className="rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-50"
           >
             {analyzeMutation.isPending ? 'Analyzing...' : 'Run Phase Analysis'}
           </button>
@@ -151,7 +151,7 @@ export function PhaseAnalysisPanel({
           <button
             type="button"
             onClick={() => setShowImport((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-200 transition hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 transition hover:bg-slate-100"
           >
             <FileUp className="h-3.5 w-3.5" />
             Import Verified Phases
@@ -160,13 +160,13 @@ export function PhaseAnalysisPanel({
       </div>
 
       {primaryAdapter && !primaryAdapter.ready && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-700">
           <span>
-            Automated phase recognition is in <strong className="text-slate-100">standby</strong>{' '}
+            Automated phase recognition is in <strong className="text-slate-900">standby</strong>{' '}
             (no trained checkpoint installed). You can inspect frames below or import verified
             phase segments.
           </span>
-          <a href="/capabilities" className="font-medium text-cyan-300 hover:underline">
+          <a href="/capabilities" className="font-medium text-cyan-700 hover:underline">
             Capabilities →
           </a>
         </div>
@@ -176,8 +176,8 @@ export function PhaseAnalysisPanel({
         <div
           className={`flex items-start gap-2 rounded-lg border p-3 text-xs ${
             lastResult.model_status === 'completed'
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
-              : 'border-amber-500/30 bg-amber-500/10 text-amber-200'
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800'
+              : 'border-amber-500/30 bg-amber-500/10 text-amber-800'
           }`}
         >
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -193,22 +193,22 @@ export function PhaseAnalysisPanel({
       )}
 
       {showImport && (
-        <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/70 p-3">
-          <p className="text-xs font-medium text-slate-200">
+        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+          <p className="text-xs font-medium text-slate-800">
             Import Human/Dataset Verified Phase Segments (JSON)
           </p>
           <textarea
             rows={5}
             value={importJson}
             onChange={(e) => setImportJson(e.target.value)}
-            className="w-full rounded border border-slate-700 bg-slate-900 p-2 font-mono text-xs text-slate-200 focus:border-cyan-500 focus:outline-none"
+            className="w-full rounded border border-slate-300 bg-white shadow-xs p-2 font-mono text-xs text-slate-800 focus:border-cyan-500 focus:outline-none"
           />
-          {importError && <p className="text-xs text-rose-300">{importError}</p>}
+          {importError && <p className="text-xs text-rose-700">{importError}</p>}
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowImport(false)}
-              className="rounded border border-slate-700 px-3 py-1 text-xs text-slate-300"
+              className="rounded border border-slate-300 px-3 py-1 text-xs text-slate-700"
             >
               Cancel
             </button>
@@ -216,7 +216,7 @@ export function PhaseAnalysisPanel({
               type="button"
               onClick={() => importMutation.mutate()}
               disabled={importMutation.isPending}
-              className="rounded bg-emerald-500 px-3 py-1 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+              className="rounded bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
             >
               {importMutation.isPending ? 'Importing...' : 'Save Verified Phases'}
             </button>
@@ -227,7 +227,7 @@ export function PhaseAnalysisPanel({
       {phaseEvents.length > 0 ? (
         <div className="space-y-3">
           {/* Proportional Phase Bar */}
-          <div className="flex h-8 w-full overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
+          <div className="flex h-8 w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
             {phaseEvents.map((ev) => {
               const label = ev.phase?.label ?? 'unknown'
               const def = taxonomyMap.get(label)
@@ -244,7 +244,7 @@ export function PhaseAnalysisPanel({
                     width: `${widthPct}%`,
                     backgroundColor: def?.color ?? '#64748b',
                   }}
-                  className={`flex h-full items-center justify-center truncate px-1.5 text-[10px] font-semibold text-slate-950 transition hover:brightness-110 ${
+                  className={`flex h-full items-center justify-center truncate px-1.5 text-[10px] font-semibold text-slate-900 transition hover:brightness-110 ${
                     isActive ? 'ring-2 ring-white ring-inset' : 'opacity-85'
                   }`}
                 >
@@ -255,24 +255,24 @@ export function PhaseAnalysisPanel({
           </div>
 
           {activePhase && (
-            <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs">
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-white">
+                <span className="font-semibold text-slate-900">
                   Current Phase:{' '}
                   {taxonomyMap.get(activePhase.phase?.label ?? '')?.display_name ??
                     activePhase.phase?.label}
                 </span>
                 <div className="flex items-center gap-2">
                   {activePhase.phase?.confidence != null && (
-                    <span className="font-mono text-[11px] text-cyan-300">
+                    <span className="font-mono text-[11px] text-cyan-700">
                       Confidence: {(activePhase.phase.confidence * 100).toFixed(0)}%
                     </span>
                   )}
                   <span
                     className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
                       activePhase.verification_status === 'verified_annotation'
-                        ? 'bg-emerald-500/20 text-emerald-300'
-                        : 'bg-amber-500/20 text-amber-300'
+                        ? 'bg-emerald-500/20 text-emerald-700'
+                        : 'bg-amber-500/20 text-amber-700'
                     }`}
                   >
                     {activePhase.verification_status}
@@ -280,13 +280,13 @@ export function PhaseAnalysisPanel({
                 </div>
               </div>
               {activePhase.educational_explanation && (
-                <p className="mt-1.5 text-slate-300">
+                <p className="mt-1.5 text-slate-700">
                   {activePhase.educational_explanation}
                 </p>
               )}
               {activePhase.phase?.confidence != null &&
                 activePhase.phase.confidence < 0.6 && (
-                  <p className="mt-1.5 flex items-center gap-1 text-[11px] text-amber-300">
+                  <p className="mt-1.5 flex items-center gap-1 text-[11px] text-amber-700">
                     <ShieldAlert className="h-3.5 w-3.5" />
                     Low-confidence prediction — verify visually before drawing conclusions.
                   </p>
@@ -295,7 +295,7 @@ export function PhaseAnalysisPanel({
           )}
         </div>
       ) : (
-        <div className="rounded-lg border border-dashed border-slate-800 p-3 text-xs text-slate-400">
+        <div className="rounded-lg border border-dashed border-slate-200 p-3 text-xs text-slate-500">
           No surgical phase segments recorded for this video yet. Run phase analysis with a
           compatible checkpoint in <span className="font-mono">models/phase/</span> or
           import verified phase annotations.

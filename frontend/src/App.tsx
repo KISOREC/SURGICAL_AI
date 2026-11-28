@@ -37,7 +37,7 @@ const LicenseAccessPage = lazy(() =>
 
 function RouteFallback() {
   return (
-    <div className="rounded-2xl border border-slate-800/80 bg-[#0b1322] p-8 text-center text-xs text-slate-400">
+    <div className="rounded-2xl border border-slate-200 bg-white shadow-xs p-8 text-center text-xs text-slate-500">
       Loading Surgical AI module...
     </div>
   )

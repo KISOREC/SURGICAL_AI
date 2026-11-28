@@ -159,7 +159,7 @@ export function SurgicalVideoPlayer({
   const effectiveDuration = duration || video.duration_seconds || 0
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-lg">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs shadow-lg">
       <div className="relative aspect-video bg-black">
         <video
           ref={(el) => {
@@ -204,21 +204,21 @@ export function SurgicalVideoPlayer({
 
         {playbackError && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/90 p-6 text-center">
-            <p className="max-w-md text-sm text-amber-300">{playbackError}</p>
+            <p className="max-w-md text-sm text-amber-700">{playbackError}</p>
           </div>
         )}
 
         {activeCaption && !playbackError && (
           <div className="pointer-events-none absolute inset-x-4 bottom-3 z-20 rounded-lg border border-cyan-500/30 bg-slate-950/85 px-3 py-2 text-center shadow-md backdrop-blur-sm">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-cyan-300">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-cyan-700">
               {activeCaption.title} (Curriculum-Guided Narration)
             </p>
-            <p className="mt-0.5 line-clamp-2 text-xs text-white">{activeCaption.text}</p>
+            <p className="mt-0.5 line-clamp-2 text-xs text-slate-900">{activeCaption.text}</p>
           </div>
         )}
       </div>
 
-      <div className="space-y-3 border-t border-slate-800 bg-slate-900/95 px-4 py-3">
+      <div className="space-y-3 border-t border-slate-200 bg-white px-4 py-3">
         <input
           type="range"
           min={0}
@@ -236,7 +236,7 @@ export function SurgicalVideoPlayer({
             <button
               type="button"
               onClick={togglePlay}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-sm font-medium text-slate-950 transition hover:bg-cyan-400"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-cyan-700"
             >
               {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               {isPlaying ? 'Pause' : 'Play'}
@@ -246,7 +246,7 @@ export function SurgicalVideoPlayer({
               type="button"
               onClick={() => seekTo(currentTime - 10)}
               title="Rewind 10 seconds"
-              className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="rounded-lg border border-slate-300 p-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -255,18 +255,18 @@ export function SurgicalVideoPlayer({
               type="button"
               onClick={() => seekTo(currentTime + 10)}
               title="Forward 10 seconds"
-              className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="rounded-lg border border-slate-300 p-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
             >
               <RotateCw className="h-4 w-4" />
             </button>
 
-            <span className="ml-2 font-mono text-xs text-slate-300">
+            <span className="ml-2 font-mono text-xs text-slate-700">
               {formatDuration(currentTime)} / {formatDuration(effectiveDuration)}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1">
+            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
               {PLAYBACK_SPEEDS.map((speed) => (
                 <button
                   key={speed}
@@ -274,8 +274,8 @@ export function SurgicalVideoPlayer({
                   onClick={() => setPlaybackRate(speed)}
                   className={`rounded px-2 py-0.5 text-xs font-medium transition ${
                     playbackRate === speed
-                      ? 'bg-cyan-500/20 text-cyan-300'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-cyan-500/20 text-cyan-700'
+                      : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   {speed}x
@@ -287,7 +287,7 @@ export function SurgicalVideoPlayer({
               type="button"
               onClick={toggleMute}
               title={muted ? 'Unmute' : 'Mute'}
-              className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="rounded-lg border border-slate-300 p-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
             >
               {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
@@ -296,7 +296,7 @@ export function SurgicalVideoPlayer({
               type="button"
               onClick={openFullscreen}
               title="Fullscreen"
-              className="rounded-lg border border-slate-700 p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="rounded-lg border border-slate-300 p-1.5 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
             >
               <Maximize2 className="h-4 w-4" />
             </button>

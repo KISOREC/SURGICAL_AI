@@ -82,14 +82,14 @@ export function SurgicalTimeline({
   )
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <div className="space-y-4 rounded-xl border border-slate-200 bg-white shadow-xs p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <Layers className="h-4 w-4 text-cyan-400" />
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <Layers className="h-4 w-4 text-cyan-600" />
           Timestamped Video Timeline
         </h2>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <span>{frames.length} extracted frames</span>
           <span>•</span>
           <span>
@@ -103,7 +103,7 @@ export function SurgicalTimeline({
 
       {/* Interactive Timeline Track */}
       <div className="space-y-1.5">
-        <div className="relative h-10 rounded-lg border border-slate-800 bg-slate-950 px-2">
+        <div className="relative h-10 rounded-lg border border-slate-200 bg-slate-50 px-2">
           {/* Playhead */}
           <div
             className="pointer-events-none absolute top-0 bottom-0 z-20 w-0.5 bg-cyan-400"
@@ -161,8 +161,8 @@ export function SurgicalTimeline({
       {/* Extracted Frames Strip */}
       {frames.length > 0 && (
         <div className="space-y-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
-            <Film className="h-3.5 w-3.5 text-cyan-400" />
+          <h3 className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
+            <Film className="h-3.5 w-3.5 text-cyan-600" />
             Extracted Timestamped Frames
           </h3>
           <div className="flex gap-2.5 overflow-x-auto pb-2">
@@ -176,11 +176,11 @@ export function SurgicalTimeline({
                   className={`group shrink-0 overflow-hidden rounded-lg border text-left transition ${
                     isNearCurrent
                       ? 'border-cyan-400 ring-1 ring-cyan-400/50'
-                      : 'border-slate-800 hover:border-slate-600'
+                      : 'border-slate-200 hover:border-slate-600'
                   }`}
                 >
                   {failedFrameIds[frame.id] ? (
-                    <div className="flex h-16 w-28 flex-col items-center justify-center bg-slate-950 text-[10px] text-slate-500">
+                    <div className="flex h-16 w-28 flex-col items-center justify-center bg-slate-50 text-[10px] text-slate-500">
                       <Film className="mb-0.5 h-4 w-4 text-slate-600" />
                       <span>Frame unavailable</span>
                     </div>
@@ -195,7 +195,7 @@ export function SurgicalTimeline({
                       className="h-16 w-28 bg-black object-cover"
                     />
                   )}
-                  <div className="bg-slate-950 px-2 py-1 font-mono text-[10px] text-slate-300 group-hover:text-cyan-300">
+                  <div className="bg-slate-50 px-2 py-1 font-mono text-[10px] text-slate-700 group-hover:text-cyan-700">
                     {formatDuration(frame.timestamp_seconds)} ({frame.timestamp_seconds.toFixed(1)}s)
                   </div>
                 </button>
@@ -208,10 +208,10 @@ export function SurgicalTimeline({
       {/* Add Timestamped Note */}
       <form
         onSubmit={handleAddNote}
-        className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3"
+        className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3"
       >
         <div className="flex items-center justify-between text-xs">
-          <span className="flex items-center gap-1.5 font-medium text-slate-200">
+          <span className="flex items-center gap-1.5 font-medium text-slate-800">
             <BookmarkPlus className="h-3.5 w-3.5 text-amber-400" />
             Add Study Note at {formatDuration(currentTime)}
           </span>
@@ -226,14 +226,14 @@ export function SurgicalTimeline({
             value={noteTitle}
             onChange={(e) => setNoteTitle(e.target.value)}
             placeholder="Label (optional)"
-            className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+            className="rounded border border-slate-300 bg-white shadow-xs px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
           />
           <input
             type="text"
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             placeholder="Observation or study question at this timestamp..."
-            className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none sm:col-span-2"
+            className="rounded border border-slate-300 bg-white shadow-xs px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none sm:col-span-2"
           />
         </div>
 
@@ -241,7 +241,7 @@ export function SurgicalTimeline({
           <button
             type="submit"
             disabled={addNoteMutation.isPending || !noteText.trim()}
-            className="rounded bg-amber-400 px-3 py-1 text-xs font-semibold text-slate-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded bg-amber-400 px-3 py-1 text-xs font-semibold text-slate-900 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {addNoteMutation.isPending ? 'Saving...' : 'Save Note'}
           </button>
@@ -251,8 +251,8 @@ export function SurgicalTimeline({
       {/* Structured Surgical Events List */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-medium text-slate-300">Structured Event Log</h3>
-          <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-400">
+          <h3 className="text-xs font-medium text-slate-700">Structured Event Log</h3>
+          <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-500">
             <input
               type="checkbox"
               checked={showSampleEvents}
@@ -264,7 +264,7 @@ export function SurgicalTimeline({
         </div>
 
         {visibleEvents.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-800 p-4 text-center text-xs text-slate-500">
+          <p className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
             No timeline events yet. Click &ldquo;Process Video (FFmpeg)&rdquo; above to
             probe metadata and extract timestamped frames, or add a study note.
           </p>
@@ -277,22 +277,22 @@ export function SurgicalTimeline({
               return (
                 <div
                   key={ev.id}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-xs"
+                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => requestSeek(ev.timestamp)}
-                        className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/25"
+                        className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-cyan-700 hover:bg-cyan-500/25"
                       >
                         <Clock className="h-3 w-3" />
                         {formatDuration(ev.timestamp)}
                       </button>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-700">
                         {ev.event_type}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400">
+                      <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600">
                         <CheckCircle2 className="h-3 w-3" />
                         {ev.verification_status}
                       </span>
@@ -302,11 +302,11 @@ export function SurgicalTimeline({
                     </div>
 
                     {titleObs && (
-                      <p className="font-medium text-amber-200">{titleObs}</p>
+                      <p className="font-medium text-amber-800">{titleObs}</p>
                     )}
 
                     {ev.educational_explanation && (
-                      <p className="text-slate-300">{ev.educational_explanation}</p>
+                      <p className="text-slate-700">{ev.educational_explanation}</p>
                     )}
                   </div>
 
@@ -315,7 +315,7 @@ export function SurgicalTimeline({
                       type="button"
                       onClick={() => deleteNoteMutation.mutate(ev.id)}
                       title="Delete note"
-                      className="rounded p-1 text-slate-500 hover:text-rose-400"
+                      className="rounded p-1 text-slate-500 hover:text-rose-600"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

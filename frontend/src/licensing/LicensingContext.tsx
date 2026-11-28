@@ -168,18 +168,18 @@ export function FeatureGateNotice({
   const needsActivation = def?.tier === 'activated_only' || state === 'EXPIRED'
 
   return (
-    <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100">
+    <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-900">
       <div className="flex items-start gap-2">
         {needsActivation ? (
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
         ) : (
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
         )}
         <div className="space-y-1">
-          <p className="font-semibold text-white">
+          <p className="font-semibold text-slate-900">
             {title || def?.label || 'Feature Access Restricted'}
           </p>
-          <p className="text-amber-200/90">
+          <p className="text-amber-800">
             {def?.tier === 'activated_only'
               ? 'This capability requires an Activated Surgical AI License Key. Saved lessons and WebVTT captions remain accessible.'
               : state === 'EXPIRED'
@@ -188,7 +188,7 @@ export function FeatureGateNotice({
           </p>
           <Link
             to="/license"
-            className="mt-1 inline-flex items-center gap-1 rounded bg-cyan-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950 hover:bg-cyan-400"
+            className="mt-1 inline-flex items-center gap-1 rounded bg-cyan-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-cyan-700"
           >
             Open Access &amp; License Screen
           </Link>
