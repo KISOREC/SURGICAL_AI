@@ -410,6 +410,13 @@ export async function deleteSimulationSession(sessionId: string): Promise<void> 
   await apiClient.delete(`/api/v1/simulation/sessions/${sessionId}`)
 }
 
+export async function fetchDashboardSummary(): Promise<import('../types/licensing').DashboardSummary> {
+  const { data } = await apiClient.get<import('../types/licensing').DashboardSummary>(
+    '/api/v1/dashboard/summary',
+  )
+  return data
+}
+
 export async function fetchLicensingStatus(): Promise<EntitlementStatus> {
   const { data } = await apiClient.get<EntitlementStatus>('/api/v1/licensing/status')
   return data

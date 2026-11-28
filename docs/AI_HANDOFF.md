@@ -8,8 +8,8 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 2. Current Development Stage
 
-- **Active Milestone:** **Milestone 7, Stage 7.2 — Reliability, Performance, Resource Management and Stress Testing** (**COMPLETED**; awaiting owner approval before **Stage 7.3 — Educator Review Workflow**)
-- **Next Milestone:** Milestone 7, Stage 7.3 (Educator Review Workflow) -> Stages 7.4–7.5 -> Final `v0.1` checklist
+- **Active Milestone:** **Judge Demo Edition v0.1 (Production UI Transformation + Authorized Judge Demonstration Profile)** (**Implemented & backend/build verified**; awaiting Chrome DevTools remote debugging connection for live screenshots/walkthrough and owner review before **Stage 7.3 — Educator Review Workflow**)
+- **Next Milestone:** Complete interactive Chromium UI walkthrough & screenshots -> Owner review/push -> Stage 7.3 (Educator Review Workflow) -> Stages 7.4–7.5 -> Final `v0.1` checklist
 
 ## 3. Completed Features
 
@@ -26,6 +26,7 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 5. Exact Files Created
 
+- Judge Demo Edition v0.1: `backend/app/api/v1/dashboard.py`, `frontend/src/stores/useDemoStore.ts`, `frontend/src/components/GuidedDemoDrawer.tsx`, `frontend/src/pages/{OverviewPage.tsx,SessionReplayPage.tsx,AssessmentsPage.tsx,EducatorWorkspacePage.tsx,CapabilitiesRoadmapPage.tsx}`.
 - Stage 7.2: `backend/tests/test_reliability_7_2.py`.
 - Stage 7.1: *None*.
 - Milestone 6.2: `frontend/src/simulation/SyncedSimulationTrackPanel.tsx`.
@@ -33,6 +34,7 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 6. Exact Files Modified
 
+- Judge Demo Edition v0.1: `.env.example`, `README.md`, `backend/app/core/config.py`, `backend/app/schemas/licensing.py`, `backend/app/licensing/policy.py`, `backend/app/services/licensing_service.py`, `backend/app/api/v1/router.py`, `backend/tests/test_licensing.py`, `frontend/src/{App.tsx,index.css,lib/api.ts,types/licensing.ts,components/Layout.tsx,pages/LibraryPage.tsx,pages/LessonWorkspacePage.tsx,pages/LiveSimulationPage.tsx,pages/LicenseAccessPage.tsx,timeline/PhaseAnalysisPanel.tsx,narration/NarrationPlayerPanel.tsx}`, `docs/{AI_HANDOFF.md,CHANGELOG.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md}`.
 - Stage 7.2: `backend/app/video_processing/ffmpeg_service.py`, `backend/app/services/{video_service.py,processing_service.py,simulation_service.py}`, `backend/app/main.py`, `frontend/src/pages/LiveSimulationPage.tsx`, `frontend/src/simulation/{SyncedSimulationTrackPanel.tsx,SimulationInstructorPanel.tsx}`, `frontend/src/narration/NarrationPlayerPanel.tsx`, `frontend/src/video-player/SurgicalVideoPlayer.tsx`, `docs/{AI_HANDOFF.md,CHANGELOG.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md}`.
 - Stage 7.1: `frontend/src/simulation/SyncedSimulationTrackPanel.tsx`, `frontend/src/narration/NarrationPlayerPanel.tsx`, `frontend/src/simulation/SimulationInstructorPanel.tsx`, `docs/{AI_HANDOFF.md,CHANGELOG.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md}`.
 
@@ -53,8 +55,9 @@ See [docs/DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 10. Commands That Successfully Worked
 
-- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest backend/tests/test_api.py backend/tests/test_licensing.py backend/tests/test_reliability_7_2.py -v` (`18 passed in 52.38s`, run with `BypassSandbox: true`)
-- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 5.52s; `dist/assets/index-Da4Pei3T.js`, `449.18 kB`)
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest backend/tests/test_api.py backend/tests/test_licensing.py backend/tests/test_reliability_7_2.py -v` (`19 passed in 65.79s`, run with `BypassSandbox: true`)
+- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 6.90s; `dist/assets/index-Ce95rzRi.js`, `324.58 kB` entry + code-split page chunks)
+- Live HTTP checks against `GET /api/v1/dashboard/summary` and `GET /api/v1/licensing/status` (`200 OK`)
 - Stage 7.2 empirical synthetic video benchmarks (`4s 360p` and `65s 720p / 86.99 MB`): `tracemalloc` peak `184.83 MB`, frame extraction capped at `60` (`1041.9 ms`), combined MP4 export (`370.6 ms`), `GET /api/v1/health` (`44.47 ms`), `GET /api/v1/videos` (`19.83 ms`).
 - `E:\Surgical-AI\backend\.venv\Scripts\python.exe E:\Surgical-AI\scripts\license_admin.py issue/revoke` (verified CLI issuance & revocation)
 - Browser subagent acceptance audit across `/` (`NOT_STARTED`, `PAUSED`, `ACTIVATED`), `/license` (invalid key `404`, trial pause/resume reload persistence, valid key activation & deactivation), `/lessons/8d0d2a9f-164c-4260-a193-4c8ae90301a4`, and `/simulation` (`0` console/page errors).
@@ -101,13 +104,14 @@ See [docs/DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 19. Next Recommended Action
 
-Begin **Milestone 7, Stage 7.3 — Educator Review Workflow** (upon user approval), and optionally re-run the Stage 7.2 browser fault-tolerance checklist once Google Chrome is running with `chrome://inspect/#remote-debugging` enabled.
+Complete the interactive Chromium UI walkthrough & fresh Judge Demo UI screenshots (requires Chrome `chrome://inspect/#remote-debugging` enabled on host) and review changes before pushing to GitHub, then proceed sequentially to **Milestone 7, Stage 7.3 — Educator Review Workflow** upon approval.
 
 ## 20. Current Git Branch and Latest Commit
 
-- Branch: `master` (published to remote `origin` `https://github.com/KISOREC/SURGICAL_AI`)
+- Branch: `master` (published to remote `origin` `https://github.com/KISOREC/SURGICAL_AI`; local commits awaiting owner review before push)
 - Latest commits:
-  - Stage 7.2 (`Reliability, Performance, Resource Management & Stress Testing`) pending commit right after this doc update
+  - Judge Demo Edition v0.1 (`Healthcare SaaS UI + Authorized Demo Profile`) pending commit right after this doc update
+  - `e48196e` — `chore(milestone-7.2): harden FFmpeg timeouts, atomic staging, media cleanup, and reliability tests`
   - `05e9617` — `release(v0.1): add 10-hour trial, Ed25519 licensing, access UI, and GitHub release docs` (pre-7.2 tag `checkpoint-pre-7.2`)
   - `b649f56` — `chore(milestone-7.1): complete end-to-end integration audit and fix audio seek AbortError`
   - `ae8d0ad` — `feat(milestone-6.2): harden live simulation reliability and add synchronized audio/video replay`

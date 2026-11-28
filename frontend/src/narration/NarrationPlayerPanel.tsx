@@ -274,7 +274,7 @@ export function NarrationPlayerPanel({
               </p>
 
               {activeSegment.uncertainty_notice && (
-                <p className="rounded border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+                <p className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[11px] text-slate-300">
                   {activeSegment.uncertainty_notice}
                 </p>
               )}

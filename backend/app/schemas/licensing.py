@@ -5,7 +5,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-TrialState = Literal["NOT_STARTED", "ACTIVE", "PAUSED", "EXPIRED", "ACTIVATED"]
+TrialState = Literal["NOT_STARTED", "ACTIVE", "PAUSED", "EXPIRED", "ACTIVATED", "JUDGE_DEMO"]
 
 
 class FeaturePolicyItem(BaseModel):
@@ -34,6 +34,12 @@ class EntitlementStatusResponse(BaseModel):
     feature_matrix: list[FeaturePolicyItem]
     entitlement_token: str
     public_key_pem: str
+    judge_demo_active: bool = False
+    judge_demo_configured: bool = False
+    judge_demo_profile_name: Optional[str] = None
+    judge_demo_event_name: Optional[str] = None
+    judge_demo_expires_at: Optional[datetime] = None
+    judge_demo_status_reason: Optional[str] = None
     offline_policy_notice: str
     security_boundary_notice: str
     educational_disclaimer: str

@@ -4,6 +4,38 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-judge-demo] — Judge Demo Edition v0.1 (Healthcare SaaS UI + Authorized Demo Profile)
+
+Date: 2026-11-28
+Version: 0.1.0
+Feature: Production-Grade Healthcare UI Transformation, Lazy-Loaded 9-Route Shell, Database-Backed Overview, Guided Demo Mode, Capabilities Roadmap & Server-Controlled Judge Demo Profile
+Files created:
+- `backend/app/api/v1/dashboard.py`
+- `frontend/src/stores/useDemoStore.ts`, `frontend/src/components/GuidedDemoDrawer.tsx`
+- `frontend/src/pages/{OverviewPage.tsx,SessionReplayPage.tsx,AssessmentsPage.tsx,EducatorWorkspacePage.tsx,CapabilitiesRoadmapPage.tsx}`
+Files modified:
+- `.env.example`, `README.md`
+- `backend/app/core/config.py`, `backend/app/schemas/licensing.py`, `backend/app/licensing/policy.py`, `backend/app/services/licensing_service.py`, `backend/app/api/v1/router.py`, `backend/tests/test_licensing.py`
+- `frontend/src/{App.tsx,index.css,lib/api.ts,types/licensing.ts,components/Layout.tsx,pages/LibraryPage.tsx,pages/LessonWorkspacePage.tsx,pages/LiveSimulationPage.tsx,pages/LicenseAccessPage.tsx,timeline/PhaseAnalysisPanel.tsx,narration/NarrationPlayerPanel.tsx}`
+- `docs/{AI_HANDOFF.md,CHANGELOG.md,DECISIONS.md,KNOWN_ISSUES.md,TASKS.md}`
+Changes made:
+- Added `GET /api/v1/dashboard/summary` returning real DB counts (`uploaded_videos_count`, `processed_videos_count`, `available_lessons_count`, `simulation_sessions_count`, `completed_sessions_count`, `recorded_simulations_count`, `recent_videos`, `recent_simulations`, `recent_activity`) and honest capability flags.
+- Implemented server-side authorized Judge Demo profile (`judge_demo_enabled=False` default, configurable event name, profile label, ISO UTC expiry window, signed Ed25519 `"state": "JUDGE_DEMO"` tokens without mutating trial consumption or granting `admin_only` privileges, and automatic fail-closed fallback to standard 10h trial/license rules on expiration or disable).
+- Transformed UI into a dark surgical healthcare design (`#060b14`/`#0b1322`, cyan `#06b6d4` / teal accents) with a collapsible 9-link sidebar (`Overview`, `Video Library`, `AI Learning Workspace`, `Live Simulation`, `Session Replay`, `Assessments`, `Educator Workspace`, `Documentation`, `Settings`), sticky header with global search, subtle `Judge Demo Edition` badge, and 10-step `GuidedDemoDrawer`.
+- Added code-split `React.lazy` routes (`OverviewPage`, `LibraryPage` with search/status/source filters, tabbed `LessonWorkspacePage` keeping the video player primary, `SessionReplayPage`, `AssessmentsPage`, `EducatorWorkspacePage` clearly labeling faculty review workflows as `Planned`, `CapabilitiesRoadmapPage`, and updated `LicenseAccessPage`).
+- Audited & refactored noisy amber warnings cleanly: removed raw filesystem checkpoint paths and redundant warning boxes from simulation & phase panels, retaining calm capability badges + `Capabilities & Roadmap` diagnostics + bottom educational disclaimer.
+Dependencies added or removed: None.
+Reason for modification: Upgrade Surgical AI v0.1 for clear, uninterrupted competition demonstration without compromising licensing or model honesty.
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest backend/tests/test_api.py backend/tests/test_licensing.py backend/tests/test_reliability_7_2.py -v`: `19 passed in 65.79s` (with `3` Starlette status-constant deprecation warnings).
+- `npm --prefix E:\Surgical-AI\frontend run build`: `tsc -b && vite build` passed in `6.90s` (`dist/assets/index-Ce95rzRi.js`, `324.58 kB` entry + lazy page chunks).
+- Live HTTP checks against `http://127.0.0.1:8000/api/v1/dashboard/summary` and `/api/v1/licensing/status` returned HTTP `200` with live SQLite counts.
+- Interactive Chromium UI walkthrough & fresh screenshots: **NOT TESTED** in this run because Google Chrome remote debugging (`DevToolsActivePort`) was inactive on the host.
+Known issues:
+- See `docs/KNOWN_ISSUES.md`.
+
+---
+
 ## [0.1.0-milestone7.2] — Milestone 7, Stage 7.2: Reliability, Performance, Resource Management & Stress Testing
 
 Date: 2026-11-28

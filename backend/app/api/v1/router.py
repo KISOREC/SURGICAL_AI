@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     annotations,
+    dashboard,
     events,
     health,
     instructor,
@@ -16,6 +17,7 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 api_router.include_router(health.router)
+api_router.include_router(dashboard.router)
 api_router.include_router(licensing.router)
 api_router.include_router(videos.router)
 api_router.include_router(events.router)

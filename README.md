@@ -89,11 +89,12 @@ Open `http://127.0.0.1:5173`.
 
 ---
 
-## Trial Access & License Activation
+## Trial, Judge Demo & License Activation
 
 - **10-Hour Cumulative Trial ([docs/TRIAL_ACCESS.md](docs/TRIAL_ACCESS.md)):** Unlocks video upload, FFmpeg frame processing, AI lessons, Q&A, quiz, and live simulation replay for 36,000 cumulative active seconds (`NOT_STARTED` -> `ACTIVE` <-> `PAUSED` -> `EXPIRED`). Closing the browser pauses usage accounting. Expired trials never delete saved videos, study notes, or captions.
-- **License Key Activation ([docs/LICENSING.md](docs/LICENSING.md)):** Enter an administrator-issued key at `/license` (`Access & License`). Validated against server-side HMAC-SHA256 hashes and returned as an Ed25519-signed entitlement unlocking unlimited runtime, **Combined MP4 Bundle Export**, **Custom Curriculum Knowledge Authoring**, and **Verified Phase Import**.
-- **Public Source Security Model ([SECURITY.md](SECURITY.md)):** No frontend timer or `localStorage` flag is trusted as a security boundary. Private signing keys (`*.pem`), peppers, and admin tokens remain strictly gitignored server-side.
+- **Authorized Judge Demonstration Mode (Owner-Controlled):** Disabled by default (`JUDGE_DEMO_ENABLED=false`). Event hosts can authorize an uninterrupted demonstration profile strictly via server-side environment variables (`JUDGE_DEMO_ENABLED=true`, `JUDGE_DEMO_PROFILE_NAME`, `JUDGE_DEMO_EVENT_NAME`, optional `JUDGE_DEMO_EXPIRES_AT` UTC timestamp) without exposing admin tokens, hardcoding license keys, or weakening standard licensing.
+- **License Key Activation ([docs/LICENSING.md](docs/LICENSING.md)):** Enter an administrator-issued key at `/settings` (or `/license`). Validated against server-side HMAC-SHA256 hashes and returned as an Ed25519-signed entitlement unlocking unlimited runtime, **Combined MP4 Bundle Export**, **Custom Curriculum Knowledge Authoring**, and **Verified Phase Import**.
+- **Public Source Security Model ([SECURITY.md](SECURITY.md)):** No frontend timer, query parameter, or `localStorage` flag is trusted as a security boundary. Private signing keys (`*.pem`), peppers, and admin tokens remain strictly gitignored server-side.
 
 ---
 
@@ -106,7 +107,7 @@ Open `http://127.0.0.1:5173`.
 
 ## Project Status & Known Limitations
 
-- **Current Status:** Milestones 1–7.1 & Public Product Release v0.1 (`Trial + License Activation`) **Complete**; **Stage 7.2** next.
+- **Current Status:** Milestone 7 Stage 7.2 (`e48196e`) & **Judge Demo Edition v0.1** UI + Authorized Demonstration Profile **Implemented** (interactive Chrome DevTools browser walkthrough pending remote debugging activation on host before pushing); **Stage 7.3** awaiting owner approval.
 - **Key Limitations ([docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)):**
   - Pretrained Cholec80/CholecT50 checkpoints are not bundled (`checkpoint_required` / `Instrument Detection Unavailable`); no automated surgical phase or instrument detection is claimed without validated local weights.
   - Experimental OpenCV ArUco tracking reports uncalibrated 2D pixel coordinates only (`calibrated_3d_pose=False`).

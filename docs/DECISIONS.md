@@ -64,3 +64,8 @@
 - **Date:** 2026-11-28
 - **Decision:** Enforce finite timeouts across all FFmpeg/FFprobe subprocess invocations (`60s` probe/thumb, `180s` frame extraction / `.webm` transcode, `300s` combined MP4 muxing), stage uploads and FFmpeg outputs through temporary `.tmp` paths before atomic `replace()`, dispose SQLAlchemy async engines on shutdown, and clear `<video>`, `<audio>`, offscreen capture `<canvas>`, and `MediaRecorder` chunk arrays on unmount/stop.
 - **Reason:** Stage 7.2 reliability auditing showed un-bounded subprocesses, partial file writes on aborted uploads/exports, and retained client media buffers could orphan storage artifacts or hold memory across prolonged study/simulation sessions.
+
+## DEC-014: Owner-Controlled Server-Side Judge Demonstration Profile & Healthcare SaaS Shell
+- **Date:** 2026-11-28
+- **Decision:** Implement authorized competition demonstration access strictly via backend `Settings` (`judge_demo_enabled=False` default, `judge_demo_profile_name`, `judge_demo_event_name`, optional ISO-8601 UTC `judge_demo_expires_at`, and `judge_demo_allowed_features`), issuing signed Ed25519 `JUDGE_DEMO` entitlements with `admin_only` routes permanently excluded and falling back cleanly to the existing 10-hour trial and license-key workflow upon disable/expiry; simultaneously consolidate developer/model checkpoint warnings out of primary workspaces into a dedicated `Capabilities & Roadmap` page inside the lazy-loaded 9-route sidebar shell.
+- **Reason:** Judges need an uninterrupted, clear, product-grade showcase without weakening licensing integrity, hardcoding universal bypass keys, allowing query/localStorage spoofing, fabricating DB metrics, or claiming unvalidated model detections.

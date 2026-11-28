@@ -160,9 +160,15 @@ export function PhaseAnalysisPanel({
       </div>
 
       {primaryAdapter && !primaryAdapter.ready && (
-        <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
-          <p className="font-medium">No trained phase model checkpoint installed locally</p>
-          <p className="mt-1 text-amber-200/80">{primaryAdapter.reason}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-300">
+          <span>
+            Automated phase recognition is in <strong className="text-slate-100">standby</strong>{' '}
+            (no trained checkpoint installed). You can inspect frames below or import verified
+            phase segments.
+          </span>
+          <a href="/capabilities" className="font-medium text-cyan-300 hover:underline">
+            Capabilities →
+          </a>
         </div>
       )}
 

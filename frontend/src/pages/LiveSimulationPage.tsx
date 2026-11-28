@@ -550,6 +550,16 @@ export function LiveSimulationPage() {
             {tracksActiveCount > 0 ? `${tracksActiveCount} active track` : 'tracks closed'}
           </span>
 
+          {simStatus && !simStatus.instrument_adapter.ready && (
+            <span
+              title={simStatus.instrument_adapter.reason}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-medium text-slate-300"
+            >
+              <ShieldAlert className="h-3.5 w-3.5 text-cyan-400" />
+              Instrument AI: Standby
+            </span>
+          )}
+
           {isRecording && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/50 bg-rose-500/20 px-3 py-1 font-semibold text-rose-200">
               <CircleDot className="h-3.5 w-3.5 animate-pulse" />
@@ -558,21 +568,6 @@ export function LiveSimulationPage() {
           )}
         </div>
       </div>
-
-      {simStatus && !simStatus.instrument_adapter.ready && (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <div>
-            <p className="font-semibold">
-              Instrument Detection Unavailable (Experimental Simulation Mode)
-            </p>
-            <p className="mt-0.5 text-amber-200/80">
-              {simStatus.instrument_adapter.reason} This platform never computes clinical
-              competency or surgical safety scores.
-            </p>
-          </div>
-        </div>
-      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">

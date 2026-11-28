@@ -110,8 +110,9 @@ def compute_authorized_features(
     *,
     state: str,
     license_features: list[str] | None = None,
+    judge_demo_features: list[str] | None = None,
 ) -> list[str]:
-    """Compute centralized feature grants from entitlement state + license claims."""
+    """Compute centralized feature grants from entitlement state + license or judge-demo claims."""
     granted: list[str] = [
         k for k, v in FEATURE_POLICY.items() if v.tier == "public"
     ]
@@ -119,6 +120,13 @@ def compute_authorized_features(
         granted.extend(
             k for k, v in FEATURE_POLICY.items() if v.tier == "trial_or_activated"
         )
+    elif state == "JUDGE_DEMO":
+        demo_allowed = set(judge_demo_features) if judge_demo_features else set(ALL_APP_FEATURES)
+        for k, v in FEATURE_POLICY.items():
+            if v.tier == "public" or v.tier == "admin_only":
+                continue
+            if k in demo_allowed:
+                granted.append(k)
     elif state == "ACTIVATED":
         allowed = set(license_features) if license_features else set(ALL_APP_FEATURES)
         for k, v in FEATURE_POLICY.items():

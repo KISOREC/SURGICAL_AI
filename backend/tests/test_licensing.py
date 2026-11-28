@@ -476,3 +476,91 @@ async def test_full_upload_to_live_simulation_to_combined_export_with_licensing(
     assert (await client.delete(f"/api/v1/simulation/sessions/{sid}")).status_code == 204
     assert (await client.delete(f"/api/v1/videos/{rec_vid}")).status_code == 204
     assert (await client.delete(f"/api/v1/videos/{vid_id}")).status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_judge_demo_profile_expiry_and_dashboard_summary(tmp_path: Path) -> None:
+    """Verify owner-configured Judge Demo authorization, expiry fallback, admin isolation, and real dashboard counts."""
+    future_iso = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+    settings = _make_settings(tmp_path)
+    settings.judge_demo_enabled = True
+    settings.judge_demo_profile_name = "Competition Judge Demonstration"
+    settings.judge_demo_event_name = "Surgical AI Demo Finals"
+    settings.judge_demo_expires_at = future_iso
+    settings.ensure_storage_dirs()
+
+    await ensure_license_db_initialized(settings)
+    engine = create_async_engine(settings.database_url, connect_args={"check_same_thread": False})
+    session_factory = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    app = create_app()
+
+    async def override_get_db():
+        async with session_factory() as s:
+            yield s
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_settings] = lambda: settings
+
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://judge") as client:
+            # 1. Valid active Judge Demo authorization
+            st = await client.get("/api/v1/licensing/status")
+            assert st.status_code == 200
+            data = st.json()
+            assert data["state"] == "JUDGE_DEMO"
+            assert data["judge_demo_active"] is True
+            assert data["judge_demo_configured"] is True
+            assert "combined_mp4_export" in data["authorized_features"]
+
+            # Ed25519 signature carries demo=True claim and never exposes admin access
+            claims = verify_entitlement_token(data["entitlement_token"], settings)
+            assert claims["demo"] is True and claims["state"] == "JUDGE_DEMO"
+            assert (await client.get("/api/v1/licensing/admin/licenses")).status_code == 401
+
+            # Trial counters remain untouched (0 consumed, NOT_STARTED underneath)
+            assert data["trial_consumed_seconds"] == 0.0
+
+            # Gated upload & simulation creation succeed cleanly in Judge Demo mode
+            sim = await client.post(
+                "/api/v1/simulation/sessions",
+                json={"title": "Judge Demo Sim", "simulation_type": "box_trainer"},
+            )
+            assert sim.status_code == 201
+
+            # Dashboard summary reflects actual DB records (zero fake stats)
+            dash = await client.get("/api/v1/dashboard/summary")
+            assert dash.status_code == 200
+            dd = dash.json()
+            assert dd["uploaded_videos_count"] == 0
+            assert dd["simulation_sessions_count"] == 1
+            assert dd["system_capabilities"]["phase_model_ready"] is False
+
+            # 2. Expired Judge Demo window falls back cleanly to normal licensing (NOT_STARTED)
+            settings.judge_demo_expires_at = (
+                datetime.now(timezone.utc) - timedelta(hours=1)
+            ).isoformat()
+            expired_st = (await client.get("/api/v1/licensing/status")).json()
+            assert expired_st["judge_demo_active"] is False
+            assert expired_st["state"] == "NOT_STARTED"
+            assert "expired" in (expired_st["judge_demo_status_reason"] or "").lower()
+
+            # Gated simulation creation is now blocked by normal licensing (HTTP 402)
+            blocked_sim = await client.post(
+                "/api/v1/simulation/sessions",
+                json={"title": "Blocked After Demo Expiry"},
+            )
+            assert blocked_sim.status_code == 402
+
+            # 3. Disabled Judge Demo preserves standard licensing behavior
+            settings.judge_demo_enabled = False
+            settings.judge_demo_expires_at = None
+            normal_st = (await client.get("/api/v1/licensing/status")).json()
+            assert normal_st["judge_demo_active"] is False
+            assert normal_st["judge_demo_configured"] is False
+            assert normal_st["state"] == "NOT_STARTED"
+    finally:
+        await engine.dispose()
+        await dispose_all_license_engines()

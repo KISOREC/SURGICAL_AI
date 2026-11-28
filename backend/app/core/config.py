@@ -65,6 +65,25 @@ class Settings(BaseSettings):
     activation_rate_limit_max_attempts: int = 5
     activation_rate_limit_window_seconds: int = 60
 
+    # Authorized Judge Demonstration Profile (owner-controlled via env; disabled by default)
+    judge_demo_enabled: bool = False
+    judge_demo_profile_name: str = "Competition Judge Demonstration"
+    judge_demo_event_name: str = "Surgical AI v0.1 Evaluation"
+    judge_demo_expires_at: str | None = None
+    judge_demo_allowed_features: tuple[str, ...] = (
+        "view_library",
+        "video_upload",
+        "ffmpeg_processing",
+        "lesson_generation",
+        "ai_qa",
+        "visual_annotations",
+        "live_simulation",
+        "live_narration",
+        "simulation_recording",
+        "combined_mp4_export",
+        "phase_annotation_import",
+    )
+
     @property
     def storage_path(self) -> Path:
         path = Path(self.storage_root)

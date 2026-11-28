@@ -60,6 +60,46 @@ def reset_rate_limiter() -> None:
     _ACTIVATION_ATTEMPTS.clear()
 
 
+def _parse_iso_utc(raw: str | None) -> datetime | None:
+    if not raw or not raw.strip():
+        return None
+    val = raw.strip()
+    if val.endswith("Z"):
+        val = val[:-1] + "+00:00"
+    dt = datetime.fromisoformat(val)
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+
+
+def _evaluate_judge_demo(
+    settings: Settings, now: datetime
+) -> tuple[bool, datetime | None, str | None]:
+    """Validate owner-configured environment judge-demo authorization and expiry window."""
+    if not settings.judge_demo_enabled:
+        return False, None, None
+    exp_raw = settings.judge_demo_expires_at
+    exp_dt: datetime | None = None
+    if exp_raw and exp_raw.strip():
+        try:
+            exp_dt = _parse_iso_utc(exp_raw)
+        except ValueError:
+            return (
+                False,
+                None,
+                "Configured judge-demo expiry timestamp is invalid; falling back to standard trial and license rules.",
+            )
+    if exp_dt is not None and now >= exp_dt:
+        return (
+            False,
+            exp_dt,
+            "Authorized judge-demo evaluation window has expired; standard trial and license rules apply.",
+        )
+    return (
+        True,
+        exp_dt,
+        f"Authorized demonstration profile active ({settings.judge_demo_event_name}).",
+    )
+
+
 def check_and_record_activation_rate_limit(settings: Settings, client_bucket: str) -> None:
     """Enforce sliding-window rate limiting on activation endpoints to block brute-force guessing."""
     now_mono = time.monotonic()
@@ -231,28 +271,41 @@ async def get_entitlement_status(
             license_status = "active"
             lic_features = list(lic.authorized_features or ALL_APP_FEATURES)
 
-    # Check if cumulative trial exhausted
+    judge_demo_active = False
+    judge_demo_exp: datetime | None = None
+    judge_demo_reason: str | None = None
+
+    # Check if cumulative trial exhausted or Judge Demo profile is active
     if not license_active:
-        if trial.consumed_seconds >= trial.allowance_seconds and trial.status != "EXPIRED":
-            trial.status = "EXPIRED"
-            trial.expired_at = now
-            await db.commit()
-            await db.refresh(trial)
-        effective_state = (
-            trial.status
-            if trial.status in ("NOT_STARTED", "ACTIVE", "PAUSED", "EXPIRED")
-            else (
-                "EXPIRED"
-                if trial.consumed_seconds >= trial.allowance_seconds
-                else ("PAUSED" if trial.consumed_seconds > 0 else "NOT_STARTED")
-            )
+        judge_demo_active, judge_demo_exp, judge_demo_reason = _evaluate_judge_demo(
+            settings, now
         )
+        if judge_demo_active:
+            effective_state = "JUDGE_DEMO"
+        else:
+            if trial.consumed_seconds >= trial.allowance_seconds and trial.status != "EXPIRED":
+                trial.status = "EXPIRED"
+                trial.expired_at = now
+                await db.commit()
+                await db.refresh(trial)
+            effective_state = (
+                trial.status
+                if trial.status in ("NOT_STARTED", "ACTIVE", "PAUSED", "EXPIRED")
+                else (
+                    "EXPIRED"
+                    if trial.consumed_seconds >= trial.allowance_seconds
+                    else ("PAUSED" if trial.consumed_seconds > 0 else "NOT_STARTED")
+                )
+            )
     else:
         effective_state = "ACTIVATED"
 
     authorized = compute_authorized_features(
         state=effective_state,
         license_features=lic_features,
+        judge_demo_features=list(settings.judge_demo_allowed_features)
+        if judge_demo_active
+        else None,
     )
     granted_set = set(authorized)
     matrix = [
@@ -275,6 +328,13 @@ async def get_entitlement_status(
         )
     elif effective_state == "ACTIVATED":
         token_exp = (now + timedelta(days=30)).timestamp()
+    elif effective_state == "JUDGE_DEMO":
+        default_demo_exp = (now + timedelta(hours=24)).timestamp()
+        token_exp = (
+            min(default_demo_exp, judge_demo_exp.timestamp())
+            if judge_demo_exp is not None
+            else default_demo_exp
+        )
     elif effective_state == "ACTIVE":
         token_exp = (now + timedelta(seconds=settings.trial_offline_grace_seconds)).timestamp()
     else:
@@ -287,6 +347,7 @@ async def get_entitlement_status(
         "features": authorized,
         "trial_remaining_seconds": remaining,
         "license_id": lic.id if license_active and lic is not None else None,
+        "demo": bool(judge_demo_active),
         "iat": int(now.timestamp()),
         "exp": int(token_exp),
     }
@@ -310,6 +371,12 @@ async def get_entitlement_status(
         feature_matrix=matrix,
         entitlement_token=signed_token,
         public_key_pem=get_public_key_pem(settings),
+        judge_demo_active=judge_demo_active,
+        judge_demo_configured=bool(settings.judge_demo_enabled),
+        judge_demo_profile_name=settings.judge_demo_profile_name if settings.judge_demo_enabled else None,
+        judge_demo_event_name=settings.judge_demo_event_name if settings.judge_demo_enabled else None,
+        judge_demo_expires_at=judge_demo_exp,
+        judge_demo_status_reason=judge_demo_reason,
         offline_policy_notice=(
             f"Trial permits up to {settings.trial_offline_grace_seconds // 60} minutes of offline continuity per check-in; "
             "unlimited offline trial operation is disabled."

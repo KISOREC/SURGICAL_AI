@@ -1,7 +1,17 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, BookOpen, Clock, Cpu } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import {
+  ArrowLeft,
+  BookOpen,
+  ClipboardCheck,
+  Clock,
+  Cpu,
+  Film,
+  Layers,
+  MessageSquare,
+  Volume2,
+} from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { StudentQAPanel } from '../ai-tutor/StudentQAPanel'
 import { AnnotationStudioPanel } from '../annotation-engine/AnnotationStudioPanel'
 import { SelfCheckQuizPanel } from '../assessments/SelfCheckQuizPanel'
@@ -11,6 +21,7 @@ import {
   fetchFrames,
   fetchLesson,
   fetchVideo,
+  fetchVideos,
   fetchVideoSimulationSync,
   formatDuration,
   formatFileSize,
@@ -24,16 +35,21 @@ import { PhaseAnalysisPanel } from '../timeline/PhaseAnalysisPanel'
 import { SurgicalTimeline } from '../timeline/SurgicalTimeline'
 import { SurgicalVideoPlayer } from '../video-player/SurgicalVideoPlayer'
 
+type WorkspaceTab = 'instructor' | 'qa' | 'overlays' | 'quiz' | 'replay'
+
 export function LessonWorkspacePage() {
-  const { videoId } = useParams<{ videoId: string }>()
+  const { videoId: routeVideoId } = useParams<{ videoId: string }>()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { currentTime, duration } = useLessonStore()
+
   const [intervalSeconds, setIntervalSeconds] = useState(2)
   const [processError, setProcessError] = useState<string | null>(null)
   const [showOverlays, setShowOverlays] = useState(true)
   const [allowDimming, setAllowDimming] = useState(true)
   const [showZoomPanel, setShowZoomPanel] = useState(true)
   const [authoringMode, setAuthoringMode] = useState(false)
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('instructor')
   const [activeCaption, setActiveCaption] = useState<{
     title: string
     text: string
@@ -45,67 +61,74 @@ export function LessonWorkspacePage() {
     height?: number
   } | null>(null)
 
+  const { data: allVideos } = useQuery({
+    queryKey: ['videos'],
+    queryFn: fetchVideos,
+  })
+
+  const effectiveVideoId = routeVideoId ?? allVideos?.items[0]?.id
+
   const {
     data: video,
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ['video', videoId],
-    queryFn: () => fetchVideo(videoId!),
-    enabled: Boolean(videoId),
+    queryKey: ['video', effectiveVideoId],
+    queryFn: () => fetchVideo(effectiveVideoId!),
+    enabled: Boolean(effectiveVideoId),
   })
 
   const { data: framesData } = useQuery({
-    queryKey: ['frames', videoId],
-    queryFn: () => fetchFrames(videoId!),
-    enabled: Boolean(videoId),
+    queryKey: ['frames', effectiveVideoId],
+    queryFn: () => fetchFrames(effectiveVideoId!),
+    enabled: Boolean(effectiveVideoId),
   })
 
   const { data: eventsData } = useQuery({
-    queryKey: ['events', videoId],
-    queryFn: () => fetchEvents(videoId!),
-    enabled: Boolean(videoId),
+    queryKey: ['events', effectiveVideoId],
+    queryFn: () => fetchEvents(effectiveVideoId!),
+    enabled: Boolean(effectiveVideoId),
   })
 
   const { data: lessonData } = useQuery({
-    queryKey: ['lesson', videoId],
-    queryFn: () => fetchLesson(videoId!),
-    enabled: Boolean(videoId),
+    queryKey: ['lesson', effectiveVideoId],
+    queryFn: () => fetchLesson(effectiveVideoId!),
+    enabled: Boolean(effectiveVideoId),
   })
 
   const { data: annotationsData } = useQuery({
-    queryKey: ['annotations', videoId],
-    queryFn: () => fetchAnnotations(videoId!),
-    enabled: Boolean(videoId),
+    queryKey: ['annotations', effectiveVideoId],
+    queryFn: () => fetchAnnotations(effectiveVideoId!),
+    enabled: Boolean(effectiveVideoId),
   })
 
   const { data: simSync } = useQuery({
-    queryKey: ['sim-sync', videoId],
-    queryFn: () => fetchVideoSimulationSync(videoId!),
-    enabled: Boolean(videoId),
+    queryKey: ['sim-sync', effectiveVideoId],
+    queryFn: () => fetchVideoSimulationSync(effectiveVideoId!),
+    enabled: Boolean(effectiveVideoId),
   })
 
   const metadataMutation = useMutation({
     mutationFn: (meta: { duration_seconds: number; width: number; height: number }) =>
-      updateVideoMetadata(videoId!, meta),
+      updateVideoMetadata(effectiveVideoId!, meta),
     onSuccess: (updated) => {
-      queryClient.setQueryData(['video', videoId], updated)
+      queryClient.setQueryData(['video', effectiveVideoId], updated)
       void queryClient.invalidateQueries({ queryKey: ['videos'] })
     },
   })
 
   const processMutation = useMutation({
     mutationFn: () =>
-      processVideo(videoId!, {
+      processVideo(effectiveVideoId!, {
         interval_seconds: intervalSeconds,
         max_frames: 60,
       }),
     onSuccess: () => {
       setProcessError(null)
-      void queryClient.invalidateQueries({ queryKey: ['video', videoId] })
+      void queryClient.invalidateQueries({ queryKey: ['video', effectiveVideoId] })
       void queryClient.invalidateQueries({ queryKey: ['videos'] })
-      void queryClient.invalidateQueries({ queryKey: ['frames', videoId] })
-      void queryClient.invalidateQueries({ queryKey: ['events', videoId] })
+      void queryClient.invalidateQueries({ queryKey: ['frames', effectiveVideoId] })
+      void queryClient.invalidateQueries({ queryKey: ['events', effectiveVideoId] })
     },
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : 'FFmpeg video processing failed.'
@@ -113,45 +136,97 @@ export function LessonWorkspacePage() {
     },
   })
 
-  if (isLoading) {
+  if (!effectiveVideoId && allVideos && allVideos.items.length === 0) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
-        Loading surgical learning workspace...
+      <div className="rounded-2xl border border-dashed border-slate-800 bg-[#0b1322] p-10 text-center">
+        <Film className="mx-auto h-9 w-9 text-slate-500" />
+        <h2 className="mt-3 text-base font-semibold text-white">No Video Selected</h2>
+        <p className="mt-1 text-xs text-slate-400">
+          Upload an educational surgical video or record a live simulation session to launch the AI
+          Learning Workspace.
+        </p>
+        <Link
+          to="/library"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400"
+        >
+          Open Video Library
+        </Link>
+      </div>
+    )
+  }
+
+  if (isLoading || !effectiveVideoId) {
+    return (
+      <div className="rounded-2xl border border-slate-800 bg-[#0b1322] p-8 text-center text-sm text-slate-400">
+        Loading AI Learning Workspace...
       </div>
     )
   }
 
   if (isError || !video) {
     return (
-      <div className="space-y-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-6">
+      <div className="space-y-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6">
         <p className="text-sm text-rose-300">Unable to load this surgical lesson.</p>
         <Link
-          to="/"
+          to="/library"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Lesson Library
+          Back to Video Library
         </Link>
       </div>
     )
   }
 
+  const tabs: Array<{ id: WorkspaceTab; label: string; icon: typeof Volume2 }> = [
+    ...(simSync?.is_live_simulation_recording
+      ? [{ id: 'replay' as const, label: 'Synced Replay', icon: Film }]
+      : []),
+    { id: 'instructor', label: 'AI Instructor', icon: Volume2 },
+    { id: 'qa', label: 'Ask AI', icon: MessageSquare },
+    { id: 'overlays', label: 'Overlays', icon: Layers },
+    { id: 'quiz', label: 'Self-Check', icon: ClipboardCheck },
+  ]
+
+  const selectedTab =
+    activeTab === 'replay' && !simSync?.is_live_simulation_recording
+      ? 'instructor'
+      : activeTab
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-400 hover:text-cyan-300"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Lesson Library
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="mt-1 text-xl font-bold text-white">{video.title}</h1>
+    <div className="space-y-5">
+      {/* Workspace Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-[#0b1322] p-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Link
+              to="/library"
+              className="inline-flex items-center gap-1 font-medium text-cyan-400 hover:text-cyan-300"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Video Library
+            </Link>
+            {allVideos && allVideos.items.length > 1 && (
+              <select
+                aria-label="Switch active lesson video"
+                value={effectiveVideoId}
+                onChange={(e) => navigate(`/lessons/${e.target.value}`)}
+                className="max-w-xs rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-slate-200 focus:border-cyan-500 focus:outline-none"
+              >
+                {allVideos.items.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.title}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <h2 className="truncate text-lg font-bold text-white">{video.title}</h2>
             {simSync?.is_live_simulation_recording && (
-              <span className="mt-1 rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">
-                POST-SESSION LEARNING MODE
+              <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-300">
+                Post-Session Learning Mode
               </span>
             )}
           </div>
@@ -165,12 +240,13 @@ export function LessonWorkspacePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-300">
-            <span>Sample every</span>
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-300">
+            <span>Sample</span>
             <select
+              aria-label="Frame sampling interval"
               value={intervalSeconds}
               onChange={(e) => setIntervalSeconds(Number(e.target.value))}
-              className="rounded bg-slate-950 px-1.5 py-0.5 text-xs text-white focus:outline-none"
+              className="rounded bg-slate-900 px-1.5 py-0.5 text-xs text-white focus:outline-none"
             >
               <option value={1}>1s</option>
               <option value={2}>2s</option>
@@ -187,13 +263,13 @@ export function LessonWorkspacePage() {
           >
             <Cpu className="h-3.5 w-3.5" />
             {processMutation.isPending
-              ? 'Processing FFmpeg...'
+              ? 'Processing...'
               : video.status === 'processed'
-                ? 'Re-extract Frames'
-                : 'Process Video (FFmpeg)'}
+                ? 'Re-index Frames'
+                : 'Extract Frames'}
           </button>
 
-          <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300">
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-slate-300">
             <Clock className="h-3.5 w-3.5 text-cyan-400" />
             <span className="font-mono">{formatDuration(currentTime)}</span>
           </div>
@@ -201,13 +277,14 @@ export function LessonWorkspacePage() {
       </div>
 
       {processError && (
-        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs text-rose-300">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
           {processError}
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      {/* Primary Video-First Workspace */}
+      <div className="grid gap-6 xl:grid-cols-12">
+        <div className="space-y-4 xl:col-span-8">
           <SurgicalVideoPlayer
             video={video}
             annotations={annotationsData?.items ?? []}
@@ -220,18 +297,11 @@ export function LessonWorkspacePage() {
             onMetadataDetected={(meta) => metadataMutation.mutate(meta)}
           />
 
-          <AnnotationStudioPanel
+          <SurgicalTimeline
             videoId={video.id}
-            annotations={annotationsData?.items ?? []}
-            showOverlays={showOverlays}
-            onToggleOverlays={() => setShowOverlays((prev) => !prev)}
-            allowDimming={allowDimming}
-            onToggleDimming={() => setAllowDimming((prev) => !prev)}
-            showZoomPanel={showZoomPanel}
-            onToggleZoomPanel={() => setShowZoomPanel((prev) => !prev)}
-            authoringMode={authoringMode}
-            onToggleAuthoringMode={() => setAuthoringMode((prev) => !prev)}
-            pickedRegion={pickedRegion}
+            durationSeconds={duration || video.duration_seconds || 0}
+            frames={framesData?.items ?? []}
+            events={eventsData?.items ?? []}
           />
 
           <PhaseAnalysisPanel
@@ -239,37 +309,90 @@ export function LessonWorkspacePage() {
             durationSeconds={duration || video.duration_seconds || 0}
             events={eventsData?.items ?? []}
           />
-
-          <SurgicalTimeline
-            videoId={video.id}
-            durationSeconds={duration || video.duration_seconds || 0}
-            frames={framesData?.items ?? []}
-            events={eventsData?.items ?? []}
-          />
         </div>
 
-        <aside className="space-y-4">
-          {simSync?.is_live_simulation_recording && (
+        {/* Organized Tabbed Instructor & Evidence Rail */}
+        <aside className="space-y-4 xl:col-span-4">
+          <div
+            role="tablist"
+            aria-label="Workspace tools"
+            className="flex flex-wrap gap-1 rounded-xl border border-slate-800/80 bg-[#0b1322] p-1.5"
+          >
+            {tabs.map((tab) => {
+              const Icon = tab.icon
+              const active = selectedTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={active}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                    active
+                      ? 'bg-cyan-500 text-slate-950 shadow-xs'
+                      : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
+
+          {selectedTab === 'replay' && simSync?.is_live_simulation_recording && (
             <SyncedSimulationTrackPanel
               syncData={simSync}
               onActiveCaptionChange={setActiveCaption}
             />
           )}
-          <NarrationPlayerPanel videoId={video.id} lesson={lessonData} />
-          <StudentQAPanel videoId={video.id} />
-          <SelfCheckQuizPanel
-            videoId={video.id}
-            questions={lessonData?.questions ?? []}
-            references={lessonData?.references ?? []}
-          />
+
+          {selectedTab === 'instructor' && (
+            <div className="space-y-4">
+              {simSync?.is_live_simulation_recording && (
+                <SyncedSimulationTrackPanel
+                  syncData={simSync}
+                  onActiveCaptionChange={setActiveCaption}
+                />
+              )}
+              <NarrationPlayerPanel videoId={video.id} lesson={lessonData} />
+            </div>
+          )}
+
+          {selectedTab === 'qa' && <StudentQAPanel videoId={video.id} />}
+
+          {selectedTab === 'overlays' && (
+            <AnnotationStudioPanel
+              videoId={video.id}
+              annotations={annotationsData?.items ?? []}
+              showOverlays={showOverlays}
+              onToggleOverlays={() => setShowOverlays((prev) => !prev)}
+              allowDimming={allowDimming}
+              onToggleDimming={() => setAllowDimming((prev) => !prev)}
+              showZoomPanel={showZoomPanel}
+              onToggleZoomPanel={() => setShowZoomPanel((prev) => !prev)}
+              authoringMode={authoringMode}
+              onToggleAuthoringMode={() => setAuthoringMode((prev) => !prev)}
+              pickedRegion={pickedRegion}
+            />
+          )}
+
+          {selectedTab === 'quiz' && (
+            <SelfCheckQuizPanel
+              videoId={video.id}
+              questions={lessonData?.questions ?? []}
+              references={lessonData?.references ?? []}
+            />
+          )}
 
           {video.description && (
-            <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-                <BookOpen className="h-4 w-4 text-cyan-400" />
-                Lesson Notes
-              </h2>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+            <div className="rounded-xl border border-slate-800/80 bg-[#0b1322] p-4">
+              <h3 className="flex items-center gap-2 text-xs font-semibold text-white">
+                <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
+                Lesson Overview Notes
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
                 {video.description}
               </p>
             </div>

@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
+  Award,
   CheckCircle2,
   Clock,
   KeyRound,
@@ -147,10 +148,10 @@ export function LicenseAccessPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to="/"
+            to="/library"
             className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
           >
-            Go to Lesson Library
+            Go to Video Library
           </Link>
           <Link
             to="/simulation"
@@ -160,6 +161,43 @@ export function LicenseAccessPage() {
           </Link>
         </div>
       </section>
+
+      {entitlement?.judge_demo_active && (
+        <section className="rounded-2xl border border-cyan-500/35 bg-gradient-to-br from-cyan-500/10 to-slate-900 p-5 text-xs">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-0.5 font-semibold text-cyan-200">
+                  <Award className="h-3.5 w-3.5" />
+                  Authorized Judge Demonstration Active
+                </span>
+                <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                  {entitlement.judge_demo_profile_name ?? 'Competition Judge Demonstration'}
+                </span>
+              </div>
+              <p className="pt-1 text-slate-200">
+                Event: <strong>{entitlement.judge_demo_event_name ?? 'Evaluation'}</strong>
+                {entitlement.judge_demo_expires_at
+                  ? ` • Valid until ${new Date(entitlement.judge_demo_expires_at).toLocaleString()}`
+                  : ' • Open demonstration window'}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                Configured explicitly via backend server environment settings. Approved workflow
+                features are authorized without consuming 10-hour trial time or exposing admin
+                credentials. Normal licensing resumes automatically when demo mode is disabled or
+                expired.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {entitlement && !entitlement.judge_demo_active && entitlement.judge_demo_status_reason && (
+        <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 text-xs text-slate-300">
+          <strong className="text-white">Judge Demo Window Notice: </strong>
+          {entitlement.judge_demo_status_reason}
+        </div>
+      )}
 
       {networkUnavailable && (
         <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
