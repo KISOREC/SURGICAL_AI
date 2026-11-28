@@ -16,6 +16,7 @@ import type {
   VideoMetadataUpdate,
   VideoProcessResponse,
 } from '../types/video'
+import type { EntitlementStatus } from '../types/licensing'
 import type {
   CurriculumStageDetail,
   SimulationEvent,
@@ -407,6 +408,58 @@ export async function fetchVideoSimulationSync(
 
 export async function deleteSimulationSession(sessionId: string): Promise<void> {
   await apiClient.delete(`/api/v1/simulation/sessions/${sessionId}`)
+}
+
+export async function fetchLicensingStatus(): Promise<EntitlementStatus> {
+  const { data } = await apiClient.get<EntitlementStatus>('/api/v1/licensing/status')
+  return data
+}
+
+export async function startTrialAccess(): Promise<EntitlementStatus> {
+  const { data } = await apiClient.post<EntitlementStatus>('/api/v1/licensing/trial/start')
+  return data
+}
+
+export async function pauseTrialAccess(): Promise<EntitlementStatus> {
+  const { data } = await apiClient.post<EntitlementStatus>('/api/v1/licensing/trial/pause')
+  return data
+}
+
+export async function sendTrialHeartbeat(): Promise<EntitlementStatus> {
+  const { data } = await apiClient.post<EntitlementStatus>(
+    '/api/v1/licensing/trial/heartbeat',
+    {},
+  )
+  return data
+}
+
+export async function activateLicenseKey(payload: {
+  activation_key: string
+  device_label?: string
+}): Promise<EntitlementStatus> {
+  const { data } = await apiClient.post<EntitlementStatus>(
+    '/api/v1/licensing/activate',
+    payload,
+  )
+  return data
+}
+
+export async function deactivateLicenseKey(): Promise<EntitlementStatus> {
+  const { data } = await apiClient.post<EntitlementStatus>(
+    '/api/v1/licensing/deactivate',
+    {},
+  )
+  return data
+}
+
+export function formatTrialHoursMinutes(seconds: number | null | undefined): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) {
+    return '0h 00m'
+  }
+  const totalMinutes = Math.floor(seconds / 60)
+  const hrs = Math.floor(totalMinutes / 60)
+  const mins = totalMinutes % 60
+  return `${hrs}h ${String(mins).padStart(2, '0')}m`
 }
 
 export function formatDuration(seconds: number | null | undefined): string {

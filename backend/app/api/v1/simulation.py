@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.database.session import get_db
+from app.licensing.dependencies import require_feature
 from app.schemas.simulation import (
     CurriculumStageDetail,
     SimulationEventRead,
@@ -60,6 +61,7 @@ async def list_simulation_sessions(
     "/sessions",
     response_model=SimulationSessionRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("live_simulation"))],
 )
 async def create_simulation_session(
     payload: SimulationSessionCreate,
@@ -89,7 +91,11 @@ async def get_simulation_session_summary(
     return await simulation_service.build_session_summary(db, settings, session)
 
 
-@router.post("/sessions/{session_id}/start", response_model=SimulationSessionRead)
+@router.post(
+    "/sessions/{session_id}/start",
+    response_model=SimulationSessionRead,
+    dependencies=[Depends(require_feature("live_simulation"))],
+)
 async def start_simulation_session(
     session_id: str, db: AsyncSession = Depends(get_db)
 ) -> SimulationSessionRead:
@@ -107,7 +113,11 @@ async def pause_simulation_session(
     return simulation_service.to_session_read(updated)
 
 
-@router.post("/sessions/{session_id}/resume", response_model=SimulationSessionRead)
+@router.post(
+    "/sessions/{session_id}/resume",
+    response_model=SimulationSessionRead,
+    dependencies=[Depends(require_feature("live_simulation"))],
+)
 async def resume_simulation_session(
     session_id: str, db: AsyncSession = Depends(get_db)
 ) -> SimulationSessionRead:
@@ -125,7 +135,11 @@ async def stop_simulation_session(
     return simulation_service.to_session_read(updated)
 
 
-@router.post("/sessions/{session_id}/frames", response_model=SimulationFrameIngestResponse)
+@router.post(
+    "/sessions/{session_id}/frames",
+    response_model=SimulationFrameIngestResponse,
+    dependencies=[Depends(require_feature("live_simulation"))],
+)
 async def ingest_simulation_frame(
     session_id: str,
     file: UploadFile = File(...),
@@ -165,6 +179,7 @@ async def get_simulation_frame_image(
     "/sessions/{session_id}/narration",
     response_model=SimulationNarrationRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("live_narration"))],
 )
 async def create_simulation_narration(
     session_id: str,
@@ -226,7 +241,10 @@ async def get_simulation_captions_vtt(
     )
 
 
-@router.get("/sessions/{session_id}/export-combined")
+@router.get(
+    "/sessions/{session_id}/export-combined",
+    dependencies=[Depends(require_feature("combined_mp4_export"))],
+)
 async def export_combined_simulation(
     session_id: str,
     db: AsyncSession = Depends(get_db),
@@ -258,7 +276,11 @@ async def create_simulation_note(
     return simulation_service.to_sim_event_read(ev)
 
 
-@router.post("/sessions/{session_id}/ask", response_model=SimulationQuestionResponse)
+@router.post(
+    "/sessions/{session_id}/ask",
+    response_model=SimulationQuestionResponse,
+    dependencies=[Depends(require_feature("ai_qa"))],
+)
 async def ask_simulation_instructor(
     session_id: str,
     payload: SimulationQuestionRequest,
@@ -280,6 +302,7 @@ async def ask_simulation_instructor(
     "/sessions/{session_id}/recording",
     response_model=SimulationRecordingUploadResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("simulation_recording"))],
 )
 async def upload_simulation_recording(
     session_id: str,

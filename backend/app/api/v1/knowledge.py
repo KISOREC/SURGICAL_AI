@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.database.session import get_db
+from app.licensing.dependencies import require_feature
 from app.medical_knowledge.embeddings import LocalHashedSemanticEmbedder
 from app.medical_knowledge.retriever import ensure_seed_knowledge, retrieve_knowledge
 from app.models.knowledge import KnowledgeChunk
@@ -67,7 +68,12 @@ async def search_knowledge(
     )
 
 
-@router.post("", response_model=KnowledgeChunkRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=KnowledgeChunkRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("custom_knowledge_authoring"))],
+)
 async def ingest_knowledge_chunk(
     payload: KnowledgeChunkCreate,
     db: AsyncSession = Depends(get_db),

@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { askInstructor, formatDuration } from '../lib/api'
+import { FeatureGateNotice } from '../licensing/LicensingContext'
 import { useLessonStore } from '../stores/useLessonStore'
 import type { StudentQuestionResponse } from '../types/video'
 
@@ -57,39 +58,41 @@ export function StudentQAPanel({ videoId }: { videoId: string }) {
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {QUICK_PROMPTS.map((prompt) => (
-          <button
-            key={prompt}
-            type="button"
-            onClick={() => {
-              setQuestion(prompt)
-              askMutation.mutate(prompt)
-            }}
-            className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-left text-[11px] text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-200"
-          >
-            {prompt}
-          </button>
-        ))}
-      </div>
+      <FeatureGateNotice featureKey="ai_qa" title="AI Surgical Instructor Q&A">
+        <div className="flex flex-wrap gap-1.5">
+          {QUICK_PROMPTS.map((prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              onClick={() => {
+                setQuestion(prompt)
+                askMutation.mutate(prompt)
+              }}
+              className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-left text-[11px] text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-200"
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
 
-      <form onSubmit={handleSubmit} className="flex gap-2">
-        <input
-          type="text"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder={`Ask about ${formatDuration(currentTime)}...`}
-          className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
-        />
-        <button
-          type="submit"
-          disabled={askMutation.isPending || !question.trim()}
-          className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
-        >
-          <Send className="h-3.5 w-3.5" />
-          {askMutation.isPending ? '...' : 'Ask'}
-        </button>
-      </form>
+        <form onSubmit={handleSubmit} className="flex gap-2">
+          <input
+            type="text"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder={`Ask about ${formatDuration(currentTime)}...`}
+            className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={askMutation.isPending || !question.trim()}
+            className="inline-flex items-center gap-1 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+          >
+            <Send className="h-3.5 w-3.5" />
+            {askMutation.isPending ? '...' : 'Ask'}
+          </button>
+        </form>
+      </FeatureGateNotice>
 
       {askMutation.isError && (
         <p className="rounded border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-300">

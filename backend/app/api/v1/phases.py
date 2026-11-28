@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.database.session import get_db
+from app.licensing.dependencies import require_feature
 from app.schemas.phase import (
     PhaseAnalysisResponse,
     PhaseAnnotationImportRequest,
@@ -23,7 +24,11 @@ async def list_phase_models(
     return phase_service.get_phase_overview(settings)
 
 
-@router.post("/videos/{video_id}/analyze-phases", response_model=PhaseAnalysisResponse)
+@router.post(
+    "/videos/{video_id}/analyze-phases",
+    response_model=PhaseAnalysisResponse,
+    dependencies=[Depends(require_feature("ffmpeg_processing"))],
+)
 async def analyze_video_phases(
     video_id: str,
     db: AsyncSession = Depends(get_db),
@@ -34,7 +39,11 @@ async def analyze_video_phases(
     return await phase_service.analyze_video_phases(db, settings, video)
 
 
-@router.post("/videos/{video_id}/phases/import", response_model=PhaseAnalysisResponse)
+@router.post(
+    "/videos/{video_id}/phases/import",
+    response_model=PhaseAnalysisResponse,
+    dependencies=[Depends(require_feature("phase_annotation_import"))],
+)
 async def import_verified_phases(
     video_id: str,
     payload: PhaseAnnotationImportRequest,

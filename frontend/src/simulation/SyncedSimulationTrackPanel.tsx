@@ -3,12 +3,15 @@ import {
   BookOpen,
   Download,
   FileText,
+  Lock,
   Pause,
   Play,
   RotateCcw,
   Volume2,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { formatDuration, resolveMediaUrl } from '../lib/api'
+import { useLicensing } from '../licensing/LicensingContext'
 import { useLessonStore } from '../stores/useLessonStore'
 import type {
   SimulationNarrationSegment,
@@ -33,6 +36,7 @@ export function SyncedSimulationTrackPanel({
   syncData,
   onActiveCaptionChange,
 }: SyncedSimulationTrackPanelProps) {
+  const { hasFeature } = useLicensing()
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const pendingSeekRef = useRef<number | null>(null)
   const manualPreviewIdRef = useRef<string | null>(null)
@@ -335,16 +339,26 @@ export function SyncedSimulationTrackPanel({
             Captions (.vtt)
           </a>
         )}
-        {syncData.combined_export_url && (
-          <a
-            href={resolveMediaUrl(syncData.combined_export_url)}
-            download
-            className="inline-flex items-center gap-1 rounded border border-cyan-500/40 px-2.5 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/10"
-          >
-            <Download className="h-3 w-3" />
-            Export Combined MP4
-          </a>
-        )}
+        {syncData.combined_export_url &&
+          (hasFeature('combined_mp4_export') ? (
+            <a
+              href={resolveMediaUrl(syncData.combined_export_url)}
+              download
+              className="inline-flex items-center gap-1 rounded border border-cyan-500/40 px-2.5 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/10"
+            >
+              <Download className="h-3 w-3" />
+              Export Combined MP4
+            </a>
+          ) : (
+            <Link
+              to="/license"
+              className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200 hover:bg-amber-500/20"
+              title="Combined MP4 export requires an Activated License Key"
+            >
+              <Lock className="h-3 w-3" />
+              Combined MP4 (Requires Activated Key)
+            </Link>
+          ))}
       </div>
     </div>
   )

@@ -4,6 +4,43 @@ All meaningful code, dependency, and documentation modifications are recorded he
 
 ---
 
+## [0.1.0-public-release] — Public Product Release v0.1 (GitHub Publication, 10-Hour Trial & License Activation)
+
+Date: 2026-11-28
+Version: 0.1.0
+Feature: Controlled Public Release v0.1 (Server-Side 10-Hour Cumulative Trial, Ed25519 Signed Entitlements, Hashed License Activation Keys, Rate Limiting, Central Access Control UI, Public Docs & Source-Available Draft)
+Files created:
+- `backend/app/licensing/__init__.py`, `backend/app/licensing/crypto.py`, `backend/app/licensing/policy.py`, `backend/app/licensing/db.py`, `backend/app/licensing/dependencies.py`
+- `backend/app/models/licensing.py`, `backend/app/schemas/licensing.py`, `backend/app/services/licensing_service.py`, `backend/app/api/v1/licensing.py`
+- `backend/tests/test_licensing.py`, `scripts/license_admin.py`
+- `frontend/src/types/licensing.ts`, `frontend/src/licensing/LicensingContext.tsx`, `frontend/src/pages/LicenseAccessPage.tsx`
+- `PROPOSED_LICENSE_DRAFT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/LICENSING.md`, `docs/TRIAL_ACCESS.md`
+- `docs/screenshots/{lesson_library.png,lesson_workspace.png,live_simulation.png,trial_access_banner.png}`
+Files modified:
+- `.gitignore`, `.env.example`, `README.md`, `backend/requirements.txt`
+- `backend/app/core/config.py`, `backend/app/main.py`, `backend/app/api/v1/{router.py,videos.py,instructor.py,annotations.py,knowledge.py,phases.py,simulation.py}`, `backend/tests/test_api.py`
+- `frontend/src/{App.tsx,lib/api.ts,components/Layout.tsx,pages/LibraryPage.tsx,pages/LiveSimulationPage.tsx,simulation/SyncedSimulationTrackPanel.tsx,narration/NarrationPlayerPanel.tsx,ai-tutor/StudentQAPanel.tsx}`
+- `docs/{AI_HANDOFF.md,ARCHITECTURE.md,CHANGELOG.md,DECISIONS.md,DEPENDENCIES.md,INSTALLATION.md,KNOWN_ISSUES.md,TASKS.md}`
+Changes made:
+- Built isolated server-side licensing authority (`storage/licensing/licensing_authority.db`) with `InstallationTrial` (`36,000s` allowance), `IssuedLicense` (HMAC-SHA256 hashed keys + last-4 hint only), `LicenseActivation` (device limits + transfer deactivation), and `LicenseAuditEvent`.
+- Added Ed25519 private signing + public verification (`cryptography==50.0.2`), implausible heartbeat rejection (`<0s` or `>120s`), `15-minute` offline continuity limit, sliding-window rate limiting on `/activate` (`5/60s`, HTTP `429`), and authenticated `X-Admin-Token` routes plus `scripts/license_admin.py` CLI.
+- Protected creation/AI/simulation routes via centralized `require_feature(...)` and UI `LicensingProvider` / `FeatureGateNotice` without deleting or hiding user videos, saved lessons, notes, or `.vtt` captions on trial expiration; added `Access & License` screen (`/license`).
+- Prepared public GitHub repository hygiene, README screenshots, security policy, contribution guide, trial/licensing docs, and non-binding source-available `PROPOSED_LICENSE_DRAFT.md` awaiting owner approval.
+Dependencies added or removed: Added `cryptography==50.0.2` (`cffi==2.1.1`, `pycparser==3.12`) to backend requirements & `.venv`.
+Reason for modification: Prepare Surgical AI v0.1 for controlled public GitHub release with trial and license-key monetization/access foundation prior to Stage 7.2.
+Testing performed:
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v`
+- `npm --prefix E:\Surgical-AI\frontend run build`
+- Browser acceptance test across `NOT_STARTED`, invalid key rejection, 10h Trial `Start`/`Pause`/reload persistence, `ACTIVE` workflow gates, valid key `ACTIVATED` unlock, and device deactivation (`0` console/page errors).
+Test results:
+- `pytest`: 14 passed in 39.51s (11 Milestone 1–7.1 tests + 3 deep licensing/security/post-licensing E2E tests; 0 failures/skips).
+- `npm run build`: `tsc -b && vite build` succeeded in 7.92s (`dist/assets/index-B3DpO69C.js`, `448.68 kB`).
+- Browser audit: All 4 acceptance phases passed with `0` console/page errors; ephemeral test key revoked cleanly afterward.
+Known issues:
+- See `docs/KNOWN_ISSUES.md`.
+
+---
+
 ## [0.1.0-milestone7.1] — Milestone 7, Stage 7.1: End-to-End Integration Verification & Audio Sync Fix
 
 Date: 2026-11-28

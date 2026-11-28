@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.database.session import get_db
+from app.licensing.dependencies import require_feature
 from app.schemas.instructor import (
     LessonGenerateRequest,
     LessonOverviewResponse,
@@ -19,7 +20,11 @@ from app.services import instructor_service, video_service
 router = APIRouter(prefix="/videos/{video_id}", tags=["ai-instructor"])
 
 
-@router.post("/lesson/generate", response_model=LessonOverviewResponse)
+@router.post(
+    "/lesson/generate",
+    response_model=LessonOverviewResponse,
+    dependencies=[Depends(require_feature("lesson_generation"))],
+)
 async def generate_lesson(
     video_id: str,
     payload: Optional[LessonGenerateRequest] = Body(default=None),
@@ -63,7 +68,11 @@ async def get_narration_audio(
     return FileResponse(wav_path, media_type="audio/wav")
 
 
-@router.post("/ask", response_model=StudentQuestionResponse)
+@router.post(
+    "/ask",
+    response_model=StudentQuestionResponse,
+    dependencies=[Depends(require_feature("ai_qa"))],
+)
 async def ask_instructor(
     video_id: str,
     payload: StudentQuestionRequest,

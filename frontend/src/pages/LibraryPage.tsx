@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Calendar, Film, PlayCircle, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { VideoUploadCard } from '../components/VideoUploadCard'
+import { FeatureGateNotice } from '../licensing/LicensingContext'
 import {
   deleteVideo,
   fetchVideos,
@@ -38,7 +39,12 @@ export function LibraryPage() {
         </p>
       </section>
 
-      <VideoUploadCard onUploaded={(videoId) => navigate(`/lessons/${videoId}`)} />
+      <FeatureGateNotice
+        featureKey="video_upload"
+        title="Video Upload & Frame Processing"
+      >
+        <VideoUploadCard onUploaded={(videoId) => navigate(`/lessons/${videoId}`)} />
+      </FeatureGateNotice>
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">

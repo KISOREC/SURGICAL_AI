@@ -18,12 +18,13 @@ Surgical-AI/
 
 ## Backend Module Boundaries (`backend/app/`)
 
-- `api/v1/` — HTTP routers: `/health`, `/videos` (including `/videos/{id}/simulation-sync`), `/events`, `/phases`, `/knowledge`, `/lesson` & `/ask`, `/annotations`, `/simulation` (sessions, curriculum guide, live narration, `.vtt` captions, combined `.mp4` export, summary).
-- `core/` — Pydantic settings (`Settings` with normalized `PROJECT_ROOT / storage` resolution) and configuration.
-- `database/` — Async SQLAlchemy engine (`pgvector` on Postgres, JSON vector fallback on SQLite) and incremental SQLite column migrations.
-- `models/` — ORM models: `Video`, `ExtractedFrame`, `SurgicalEvent`, `KnowledgeChunk`, `NarrationSegment`, `VideoAnnotation`, `SimulationSession`, `SimulationFrame` (`content_hash` + unique `(session_id, frame_index)`), `SimulationEvent`, `SimulationNarrationSegment`.
-- `schemas/` — Pydantic request/response contracts with strict coordinate, manifest, and source validation.
-- `services/` — Video ingestion/range streaming (`video_service.py`), FFmpeg orchestration (`processing_service.py`), phase orchestration (`phase_service.py`), LLM adapters (`llm_adapter.py`), AI surgical instructor (`instructor_service.py`), and live simulation + sync export orchestration (`simulation_service.py`).
+- `api/v1/` — HTTP routers: `/health`, `/licensing` (trial/activation/admin), `/videos` (including `/videos/{id}/simulation-sync`), `/events`, `/phases`, `/knowledge`, `/lesson` & `/ask`, `/annotations`, `/simulation` (sessions, curriculum guide, live narration, `.vtt` captions, combined `.mp4` export, summary).
+- `core/` — Pydantic settings (`Settings` with normalized `PROJECT_ROOT / storage` resolution and licensing configuration).
+- `licensing/` — Asymmetric Ed25519 signing/verification (`crypto.py`), central feature entitlement matrix (`policy.py`), isolated `LicenseBase` DB engine (`db.py`), and FastAPI authorization dependencies (`dependencies.py`).
+- `database/` — Async SQLAlchemy engine (`pgvector` on Postgres, JSON vector fallback on SQLite) and incremental SQLite column migrations (`surgical_ai.db` kept separate from `licensing_authority.db`).
+- `models/` — App ORM models (`Video`, `ExtractedFrame`, `SurgicalEvent`, `KnowledgeChunk`, `NarrationSegment`, `VideoAnnotation`, `SimulationSession`, `SimulationFrame`, `SimulationEvent`, `SimulationNarrationSegment`) and License Authority ORM (`InstallationTrial`, `IssuedLicense`, `LicenseActivation`, `LicenseAuditEvent`).
+- `schemas/` — Pydantic request/response contracts with strict coordinate, manifest, and entitlement validation.
+- `services/` — Video ingestion/range streaming (`video_service.py`), FFmpeg orchestration (`processing_service.py`), phase orchestration (`phase_service.py`), LLM adapters (`llm_adapter.py`), AI surgical instructor (`instructor_service.py`), live simulation + sync export orchestration (`simulation_service.py`), and server-side trial/license authority (`licensing_service.py`).
 - `video_processing/` — Portable FFmpeg/FFprobe metadata probing, JPEG thumbnail generation, and single-pass `pts_time` frame extraction (`ffmpeg_service.py`).
 - `phase_recognition/` — Cholec80 7-phase taxonomy, pure-PyTorch `MobileNetV3-Small + MS-TCN` baseline, and `PhaseRecognitionAdapter` (`checkpoint_required` guard).
 - `annotations/` — Normalized `[0..1]` overlay persistence and non-spatial uncertainty callouts (`service.py`).

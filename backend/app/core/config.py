@@ -49,6 +49,22 @@ class Settings(BaseSettings):
     tts_engine: str = "pyttsx3"
     tts_rate_wpm: int = 165
 
+    # Licensing & Trial Security
+    enforce_licensing: bool = True
+    trial_allowance_seconds: int = 36000
+    trial_offline_grace_seconds: int = 900
+    license_database_url: str | None = None
+    license_key_pepper: str = "change-me-local-development-pepper-only"
+    license_signing_private_key_path: str = str(
+        PROJECT_ROOT / "storage" / "licensing" / "private_ed25519.pem"
+    )
+    license_public_key_path: str = str(
+        PROJECT_ROOT / "storage" / "licensing" / "public_ed25519.pem"
+    )
+    license_admin_token: str = ""
+    activation_rate_limit_max_attempts: int = 5
+    activation_rate_limit_window_seconds: int = 60
+
     @property
     def storage_path(self) -> Path:
         path = Path(self.storage_root)
@@ -87,6 +103,30 @@ class Settings(BaseSettings):
         return self.storage_path / "narration"
 
     @property
+    def licensing_dir(self) -> Path:
+        return self.storage_path / "licensing"
+
+    @property
+    def resolved_license_database_url(self) -> str:
+        if self.license_database_url and self.license_database_url.strip():
+            return self.license_database_url.strip()
+        return f"sqlite+aiosqlite:///{(self.licensing_dir / 'licensing_authority.db').as_posix()}"
+
+    @property
+    def resolved_private_key_path(self) -> Path:
+        path = Path(self.license_signing_private_key_path)
+        if not path.is_absolute():
+            path = (PROJECT_ROOT / path).resolve()
+        return path
+
+    @property
+    def resolved_public_key_path(self) -> Path:
+        path = Path(self.license_public_key_path)
+        if not path.is_absolute():
+            path = (PROJECT_ROOT / path).resolve()
+        return path
+
+    @property
     def max_upload_size_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024
 
@@ -97,6 +137,7 @@ class Settings(BaseSettings):
             self.thumbnails_dir,
             self.frames_dir,
             self.narration_dir,
+            self.licensing_dir,
         ):
             directory.mkdir(parents=True, exist_ok=True)
 

@@ -8,11 +8,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.database.session import init_db
+from app.licensing.db import ensure_license_db_initialized
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     await init_db()
+    await ensure_license_db_initialized(get_settings())
     yield
 
 

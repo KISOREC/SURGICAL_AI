@@ -10,6 +10,7 @@ import {
   Download,
   FileText,
   Film,
+  Lock,
   Pause,
   Play,
   PlayCircle,
@@ -21,6 +22,7 @@ import {
   Video as VideoIcon,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { FeatureGateNotice, useLicensing } from '../licensing/LicensingContext'
 import {
   createSimulationSession,
   deleteSimulationSession,
@@ -50,6 +52,7 @@ type CameraState =
 
 export function LiveSimulationPage() {
   const queryClient = useQueryClient()
+  const { hasFeature } = useLicensing()
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const captureCanvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -759,14 +762,19 @@ export function LiveSimulationPage() {
                 Experimental 2D ArUco tracking (DICT_4X4_50 — pixel coords only, not anatomy/instruments)
               </label>
 
-              <button
-                type="button"
-                onClick={() => createSessionMutation.mutate()}
-                disabled={createSessionMutation.isPending}
-                className="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-cyan-400"
+              <FeatureGateNotice
+                featureKey="live_simulation"
+                title="Live Simulation Controls Locked"
               >
-                {createSessionMutation.isPending ? 'Creating...' : 'New Session'}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => createSessionMutation.mutate()}
+                  disabled={createSessionMutation.isPending}
+                  className="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-cyan-400"
+                >
+                  {createSessionMutation.isPending ? 'Creating...' : 'New Session'}
+                </button>
+              </FeatureGateNotice>
             </div>
 
             {currentSession && (
@@ -965,16 +973,26 @@ export function LiveSimulationPage() {
                         <FileText className="h-3 w-3" />
                         Captions (.vtt)
                       </a>
-                      <a
-                        href={resolveMediaUrl(
-                          `/api/v1/simulation/sessions/${currentSession.id}/export-combined`,
-                        )}
-                        download
-                        className="inline-flex items-center gap-1 rounded border border-cyan-500/40 px-2.5 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/10"
-                      >
-                        <Download className="h-3 w-3" />
-                        Export Combined Video+Audio
-                      </a>
+                      {hasFeature('combined_mp4_export') ? (
+                        <a
+                          href={resolveMediaUrl(
+                            `/api/v1/simulation/sessions/${currentSession.id}/export-combined`,
+                          )}
+                          download
+                          className="inline-flex items-center gap-1 rounded border border-cyan-500/40 px-2.5 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/10"
+                        >
+                          <Download className="h-3 w-3" />
+                          Export Combined Video+Audio
+                        </a>
+                      ) : (
+                        <Link
+                          to="/license"
+                          className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200 hover:bg-amber-500/20"
+                        >
+                          <Lock className="h-3 w-3" />
+                          Combined MP4 Export (Requires Activated Key)
+                        </Link>
+                      )}
                     </div>
                   )}
                 </div>

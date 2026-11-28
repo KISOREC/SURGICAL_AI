@@ -28,6 +28,7 @@
 
 - [ ] **Milestone 7 — Integration, Hardening & Educator Workflows:**
   - [x] **Stage 7.1 — End-to-End Integration:** Verified all 13 workflow steps end-to-end across HTTP/FFmpeg (`verify_stage_7_1.py`) and headless Chromium (`stage71_sample.mp4` upload -> Live Sim -> Synchronized Post-Session Replay -> Combined MP4 export), fixed `AbortError` & paused individual-segment replay sync in `SyncedSimulationTrackPanel.tsx`, `NarrationPlayerPanel.tsx`, and `SimulationInstructorPanel.tsx`, and re-verified cleanly.
+  - [x] **Public Product Release v0.1 (GitHub Publication + 10-Hour Trial + License Activation):** Implemented server-side Ed25519 licensing authority, 10h (`36,000s`) cumulative trial, HMAC-SHA256 activation keys, rate limiting, central access control UI (`/license` + header pill + `FeatureGateNotice`), admin CLI (`scripts/license_admin.py`), source-available license draft (`PROPOSED_LICENSE_DRAFT.md`), `SECURITY.md`, `CONTRIBUTING.md`, `docs/LICENSING.md`, `docs/TRIAL_ACCESS.md`, and README screenshots.
   - [ ] **Stage 7.2 — Reliability and Performance** (awaiting approval)
   - [ ] **Stage 7.3 — Educator Review Workflow**
   - [ ] **Stage 7.4 — Educational Quality Audit**

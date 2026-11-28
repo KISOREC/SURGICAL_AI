@@ -23,6 +23,10 @@ frontend/.vite/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+storage/licensing/
 
 # Local Databases
 *.db

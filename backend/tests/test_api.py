@@ -16,6 +16,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from app.core.config import Settings, get_settings  # noqa: E402
 from app.database.session import Base, get_db  # noqa: E402
+from app.licensing.db import dispose_all_license_engines  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.video_processing.ffmpeg_service import resolve_ffmpeg_bin  # noqa: E402
 
@@ -29,6 +30,7 @@ async def test_client():
             database_url=f"sqlite+aiosqlite:///{(tmp_path / 'test.db').as_posix()}",
             storage_root=str(tmp_path / "storage"),
             models_root=str(tmp_path / "models"),
+            enforce_licensing=False,
             debug=False,
         )
         test_settings.ensure_storage_dirs()
@@ -58,6 +60,7 @@ async def test_client():
             yield client, test_settings, tmp_path
 
         await engine.dispose()
+        await dispose_all_license_engines()
 
 
 @pytest.mark.asyncio

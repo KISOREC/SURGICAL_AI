@@ -12,6 +12,7 @@ import {
   Volume2,
 } from 'lucide-react'
 import { formatDuration, generateLesson, resolveMediaUrl } from '../lib/api'
+import { useLicensing } from '../licensing/LicensingContext'
 import { useLessonStore } from '../stores/useLessonStore'
 import type { LessonOverview, NarrationSegment } from '../types/video'
 
@@ -25,6 +26,7 @@ export function NarrationPlayerPanel({
   lesson: LessonOverview | undefined
 }) {
   const queryClient = useQueryClient()
+  const { hasFeature } = useLicensing()
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { currentTime, requestSeek } = useLessonStore()
 
@@ -166,7 +168,12 @@ export function NarrationPlayerPanel({
         <button
           type="button"
           onClick={() => generateMutation.mutate()}
-          disabled={generateMutation.isPending}
+          disabled={generateMutation.isPending || !hasFeature('lesson_generation')}
+          title={
+            hasFeature('lesson_generation')
+              ? 'Generate or regenerate structured narrated lesson'
+              : 'Start trial or activate a license key on /license to generate lessons'
+          }
           className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-50"
         >
           <Volume2 className="h-3.5 w-3.5" />

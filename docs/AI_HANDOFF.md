@@ -8,22 +8,17 @@ Build **Surgical AI v0.1**, a local-first, open-source, CPU-compatible AI-powere
 
 ## 2. Current Development Stage
 
-- **Active Milestone:** Milestone 7, Stage 7.1 — End-to-End Integration (**COMPLETED**; awaiting user approval before **Stage 7.2 — Reliability and Performance**)
-- **Next Milestone:** Milestone 7, Stage 7.2 (Reliability and Performance) -> Stages 7.3–7.5 -> `v0.1` release
+- **Active Milestone:** Public Product Release v0.1 (GitHub Publication + 10-Hour Trial + Ed25519 License Activation) (**COMPLETED** after Stage 7.1; awaiting owner approval before **Stage 7.2 — Reliability and Performance**)
+- **Next Milestone:** Milestone 7, Stage 7.2 (Reliability and Performance) -> Stages 7.3–7.5 -> Final `v0.1` checklist
 
 ## 3. Completed Features
 
-- **Milestone 1 — Foundation:** Modular repo structure, Git, FastAPI backend (`health`, video upload/list/metadata/delete, HTTP `206` Range streaming), React + Vite + Tailwind frontend + HTML5 player.
-- **Milestone 2 — Video Intelligence Foundation:** Portable FFmpeg/FFprobe `9.1-essentials_build` (`E:\tools\ffmpeg\`), probing, thumbnails, timestamped frame extraction (`pts_time`), `ExtractedFrame` & `SurgicalEvent` storage, `SurgicalTimeline` UI.
-- **Milestone 3 — Surgical Phase Recognition:** Upstream repo/dataset audit, CPU PyTorch `2.15.0+cpu`, `MobileNetV3-Small + MS-TCN` baseline + `PhaseRecognitionAdapter` (`checkpoint_required` guard), verified phase import, `PhaseAnalysisPanel` UI.
-- **Milestone 4 — AI Surgical Instructor:** `KnowledgeChunk` (`pgvector` + SQLite JSON), cited medical chunks, RAG search/ingestion/review, Ollama/template LLM adapter, structured lesson builder, offline Windows SAPI5 TTS (`pyttsx3`), optional `faster-whisper` audio transcription, timestamped Q&A, self-check MCQs.
-- **Milestone 5 — Intelligent Highlighting:** `VideoAnnotation` normalized `[0..1]` engine, independent SVG/Canvas overlay renderer, live `<canvas>` zoom magnifier, spotlight dimming, non-spatial uncertainty callouts, click-to-annotate studio.
-- **Milestone 5.1 — Reliability & Evidence Audit:** 60/60 frame JPEGs verified, 4-part evidence categories (`frame_extracted`, `frame_inspected`, `ai_predictions`, `educator_verified`), non-timestamped 7-stage `curriculum_guided` separation, Anatomy & 7-MCQ Quiz audit (`a3fb5b9`).
-- **Milestones 6, 6.1 & 6.2 — Live Simulation Environment & Synchronized Replay:**
-  - Browser `MediaDevices` webcam interface with device switching, busy/denied error handling, and automatic track closure on `Stop & Finalize` / `beforeunload` / `pagehide`.
-  - Persistent `SimulationSession`, `SimulationFrame` (`content_hash` dedup, bounded 360 frames), `SimulationEvent`, and `SimulationNarrationSegment` tables.
-  - Decoupled low-FPS (1–3 FPS default, 5 FPS max) frame sampling (`inFlightRef` + `asyncio.Lock` `drop_when_busy_keep_latest`), clickable Frame Inspector, manifest validation (`Instrument Detection Unavailable`), experimental 2D ArUco (`DICT_4X4_50`), and Post-Session Educational Summary (`GET /sessions/{id}/summary`).
-  - Synchronized Live Curriculum Instructor (`LIVE SIMULATION MODE`) with WAV synthesis (`tts_engine`), live captions, pause/resume lockstep with `MediaRecorder`, pause-on-ask, bookmarks, interrupted recording chunk recovery, and Post-Session Learning Mode (`POST-SESSION LEARNING MODE`, `SyncedSimulationTrackPanel`) with WebVTT captions and FFmpeg-muxed MP4 export preserving the original video byte-for-byte.
+- **Milestones 1–7.1:** Core video ingestion, FFmpeg extraction, CPU MS-TCN phase adapter (`checkpoint_required`), RAG instructor + offline TTS + 7-MCQ quiz, normalized visual overlays, experimental live webcam simulation + 2D ArUco, synchronized live WAV narration + Post-Session Learning Mode replay + combined MP4 export, and 13-step E2E integration verification (`b649f56`).
+- **Public Product Release v0.1 (Trial & Activation Foundation):**
+  - Server-side 10-hour (`36,000s`) cumulative trial (`NOT_STARTED`, `ACTIVE`, `PAUSED`, `EXPIRED`, `ACTIVATED`) stored in `licensing_authority.db` with visible 30s heartbeats, `sendBeacon` pause-on-unload, implausible heartbeat rejection, and `15-minute` offline continuity limit.
+  - Asymmetric Ed25519 signed entitlement tokens + HMAC-SHA256 hashed activation keys (`LICENSE_KEY_PEPPER`) + `/activate` sliding-window rate limiter (`5/60s`) + device slots/transfer deactivation + authenticated admin HTTP routes & CLI (`scripts/license_admin.py`).
+  - Centralized `require_feature(...)` policy separating Public, 10h Trial, and Activated features without deleting user videos/notes/captions upon expiration, paired with `/license` screen, header status pill, and non-blocking Trial banner.
+  - Public GitHub release docs (`README.md`, screenshots in `docs/screenshots/`, `PROPOSED_LICENSE_DRAFT.md`, `SECURITY.md`, `CONTRIBUTING.md`, `docs/LICENSING.md`, `docs/TRIAL_ACCESS.md`).
 
 ## 4. Incomplete Features
 
@@ -56,10 +51,10 @@ See [docs/DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 10. Commands That Successfully Worked
 
-- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v` (`11 passed in 29.68s`, run with `BypassSandbox: true`)
-- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 5.68s; `dist/assets/index-BDgctfQi.js`, `428.36 kB`)
-- Live Stage 7.1 HTTP integration (`verify_stage_7_1.py`): verified all 13 end-to-end steps from MP4 upload to combined MP4 export (`20990` bytes) with SHA-256 original video invariance.
-- Browser subagent verification: completed all 13 Stage 7.1 UI steps (`stage71_sample.mp4` upload -> Live Sim -> Synchronized Post-Session Replay -> `simulation_320a1429_with_narration.mp4` `1,107,537` bytes + `.vtt` export) and re-verified paused `Replay` / timeline seek `AbortError` fix cleanly (`0` console errors, `0` false audio banners).
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe -m pytest E:\Surgical-AI\backend\tests -v` (`14 passed in 39.51s`, run with `BypassSandbox: true`)
+- `npm --prefix E:\Surgical-AI\frontend run build` (`tsc -b && vite build`, built in 7.92s; `dist/assets/index-B3DpO69C.js`, `448.68 kB`)
+- `E:\Surgical-AI\backend\.venv\Scripts\python.exe E:\Surgical-AI\scripts\license_admin.py issue/revoke` (verified CLI issuance & revocation)
+- Browser subagent acceptance audit across `/` (`NOT_STARTED`, `PAUSED`, `ACTIVATED`), `/license` (invalid key `404`, trial pause/resume reload persistence, valid key activation & deactivation), `/lessons/8d0d2a9f-164c-4260-a193-4c8ae90301a4`, and `/simulation` (`0` console/page errors).
 
 ## 11. Commands That Failed
 
@@ -109,9 +104,10 @@ Begin **Milestone 7, Stage 7.2 — Reliability and Performance** (upon user appr
 
 ## 20. Current Git Branch and Latest Commit
 
-- Branch: `master`
+- Branch: `master` (published to remote `origin` `https://github.com/KISOREC/SURGICAL_AI`)
 - Latest commits:
-  - Stage 7.1 commit pending right after this doc update
+  - Public Release v0.1 (`Trial + Ed25519 License Activation + GitHub Prep`) pending commit right after this doc update
+  - `b649f56` — `chore(milestone-7.1): complete end-to-end integration audit and fix audio seek AbortError`
   - `ae8d0ad` — `feat(milestone-6.2): harden live simulation reliability and add synchronized audio/video replay`
   - `696969c` — `feat(milestone-6): add live simulation environment, decoupled frame pipeline, and 2D ArUco interface`
   - `a3fb5b9` — Milestone 5.1 reliability, evidence validation & educational quality audit

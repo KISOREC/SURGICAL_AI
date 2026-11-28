@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.database.session import get_db
+from app.licensing.dependencies import require_feature
 from app.schemas.event import ExtractedFrameListResponse, VideoProcessRequest, VideoProcessResponse
 from app.schemas.simulation import VideoSimulationSyncResponse
 from app.schemas.video import VideoListResponse, VideoMetadataUpdate, VideoRead
@@ -16,7 +17,12 @@ from app.services import processing_service, simulation_service, video_service
 router = APIRouter(prefix="/videos", tags=["videos"])
 
 
-@router.post("/upload", response_model=VideoRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/upload",
+    response_model=VideoRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("video_upload"))],
+)
 async def upload_video(
     file: UploadFile = File(...),
     title: Optional[str] = Form(default=None),
@@ -134,7 +140,11 @@ async def delete_video(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/{video_id}/process", response_model=VideoProcessResponse)
+@router.post(
+    "/{video_id}/process",
+    response_model=VideoProcessResponse,
+    dependencies=[Depends(require_feature("ffmpeg_processing"))],
+)
 async def process_video(
     video_id: str,
     payload: Optional[VideoProcessRequest] = Body(default=None),

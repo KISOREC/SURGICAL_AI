@@ -41,6 +41,7 @@ Verified `pip freeze` versions:
 - `filelock==4.2.4`, `fsspec==2026.9.0`, `jinja2==3.1.6`, `mpmath==1.3.0`, `networkx==3.7`, `setuptools==78.1.0`, `sympy==1.14.0` — PyTorch runtime dependencies
 - `pyttsx3==2.99` (`comtypes==1.5.0`, `pypiwin32==223`, `pywin32==312`) — Offline Windows SAPI5 Text-to-Speech synthesis
 - `faster-whisper==1.2.1` (`ctranslate2==4.9.1`, `onnxruntime==1.32.0`, `av==19.0.2`, `huggingface-hub==2.4.0`, `tokenizers==0.23.3`) — Optional CPU audio transcription for surgical videos with speech tracks
+- `cryptography==50.0.2` (`cffi==2.1.1`, `pycparser==3.12`) — Ed25519 asymmetric entitlement signing & verification
 
 ## External Tools (`E:\tools\ffmpeg`)
 

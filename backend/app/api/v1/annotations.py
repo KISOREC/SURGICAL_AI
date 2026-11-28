@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.annotations import service as annotation_service
 from app.database.session import get_db
+from app.licensing.dependencies import require_feature
 from app.schemas.annotation import (
     AnnotationCreate,
     AnnotationImportRequest,
@@ -29,7 +30,12 @@ async def list_video_annotations(
     )
 
 
-@router.post("", response_model=AnnotationRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=AnnotationRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("visual_annotations"))],
+)
 async def create_video_annotation(
     video_id: str,
     payload: AnnotationCreate,
@@ -42,7 +48,10 @@ async def create_video_annotation(
 
 
 @router.post(
-    "/import", response_model=AnnotationListResponse, status_code=status.HTTP_201_CREATED
+    "/import",
+    response_model=AnnotationListResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("visual_annotations"))],
 )
 async def import_video_annotations(
     video_id: str,
@@ -58,7 +67,11 @@ async def import_video_annotations(
     )
 
 
-@router.post("/sync-callouts", response_model=AnnotationListResponse)
+@router.post(
+    "/sync-callouts",
+    response_model=AnnotationListResponse,
+    dependencies=[Depends(require_feature("visual_annotations"))],
+)
 async def sync_educational_callouts(
     video_id: str, db: AsyncSession = Depends(get_db)
 ) -> AnnotationListResponse:
